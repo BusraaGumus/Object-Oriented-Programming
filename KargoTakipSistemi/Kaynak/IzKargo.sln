@@ -1,0 +1,33 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IzKargo", "IzKargo\IzKargo.csproj", "{457A17BE-E71A-4181-9535-EA851E4E6C70}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SQL", "SQL", "{AFD20EC5-11DB-4D1E-836E-395CBEFFE550}"
+    ProjectSection(SolutionItems) = preProject
+        ..\SQL\01_Sema.sql = ..\SQL\01_Sema.sql
+        ..\SQL\02_OrnekVeriler.sql = ..\SQL\02_OrnekVeriler.sql
+        ..\SQL\03_Dogrulama.sql = ..\SQL\03_Dogrulama.sql
+    EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Analiz", "Analiz", "{244A2563-BDC8-44FC-B6F4-0E63942DAA18}"
+    ProjectSection(SolutionItems) = preProject
+        ..\Belgeler\IzKargo-Hafta1.pdf = ..\Belgeler\IzKargo-Hafta1.pdf
+        ..\Belgeler\SinifDiyagrami.drawio = ..\Belgeler\SinifDiyagrami.drawio
+        ..\Belgeler\ER-Diyagrami.drawio = ..\Belgeler\ER-Diyagrami.drawio
+        ..\README.txt = ..\README.txt
+    EndProjectSection
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+        Release|Any CPU = Release|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {457A17BE-E71A-4181-9535-EA851E4E6C70}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {457A17BE-E71A-4181-9535-EA851E4E6C70}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {457A17BE-E71A-4181-9535-EA851E4E6C70}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {457A17BE-E71A-4181-9535-EA851E4E6C70}.Release|Any CPU.Build.0 = Release|Any CPU
+    EndGlobalSection
+EndGlobal

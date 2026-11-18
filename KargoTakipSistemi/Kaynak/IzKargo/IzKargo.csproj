@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net481</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <AssemblyTitle>İz Kargo</AssemblyTitle>
+    <Product>İz Kargo</Product>
+    <Version>0.1.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Gorseller\IzKargo.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="Models\" />
+    <Folder Include="Data\" />
+    <EmbeddedResource Include="Gorseller\Rota.png" LogicalName="Rota.png" />
+    <EmbeddedResource Include="Gorseller\IzKargo.ico" LogicalName="IzKargo.ico" />
+    <None Include="../../Belgeler/IzKargo-Hafta1.pdf" Link="IzKargo-Hafta1.pdf"
+          Condition="Exists('../../Belgeler/IzKargo-Hafta1.pdf')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
