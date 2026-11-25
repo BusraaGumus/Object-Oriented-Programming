@@ -1,14 +1,18 @@
 ﻿İZ KARGO
 Kargo Takip Sistemi — Proje 14
-Nesne Yönelimli Programlama • Birinci hafta
+Nesne Yönelimli Programlama • İkinci hafta
 İkbal Büşra Gümüş / 363425031
 
 HIZLI BAŞLANGIÇ
-ZIP dosyasını önce bir klasöre çıkarın. Calistir\IzKargo.exe dosyasına çift
-tıklayın. Açılış ekranında IZ26120001 numaralı örnek gönderinin üç hareketi
-yer alır. “Proje raporunu aç” düğmesi altı sayfalık raporu açar.
-Bu ekran birinci haftanın tanıtım formudur. Örneği göstermek için SQL
-bağlantısı gerekmez. Canlı gönderi işlemleri sonraki haftaların kapsamındadır.
+Önce aşağıdaki SQL kurulumunu yapın, sonra Kaynak\IzKargo.sln dosyasını açıp
+F5'e basın. Açılış ekranı SQL bağlantısı olmadan da görünür.
+Derlemeden denemek için Calistir\IzKargo.exe dosyasını açabilirsiniz.
+
+EKRANLAR
+Yeni gönderi    Ücreti hesaplar, takip numarası verir, ilk hareketi yazar.
+Gönderiler      Bütün gönderileri güncel durumlarıyla listeler.
+Müşteriler      Ekleme, düzenleme, silme ve arama.
+Şubeler         Ekleme, düzenleme, silme ve arama.
 
 VISUAL STUDIO
 Kaynak\IzKargo.sln dosyasını Visual Studio 2022 veya daha yeni bir sürümde
@@ -17,9 +21,7 @@ paketi gereklidir. Visual Studio'da IzKargo başlangıç projesiyle F5'e basın.
 Komut satırından derlemek için proje kökünde şu komutu çalıştırın.
 dotnet build Kaynak\IzKargo.sln -c Release
 
-Forms, tanıtım formunu ve görsel bileşenleri barındırır. Models ve Data,
-sonraki haftaların sınıfları ve veri erişimi için ayrılan klasörlerdir.
-App.config dosyası ikinci hafta için Windows kimlik doğrulamalı bağlantıyı
+Forms ekranları, Models sınıfları, Data ise VeriTabani sınıfını barındırır. App.config dosyası Windows kimlik doğrulamalı bağlantıyı
 tanımlar. Uygulamayı açmak herhangi bir veritabanı kurulumu başlatmaz.
 
 SQL SERVER KURULUMU
@@ -48,7 +50,8 @@ aşağıdaki sırayla çalıştırın.
 Gönderi türleri Zarf, Paket ve Koli'dir. Örnek ücretler sırasıyla 65 TL,
 45 TL/kg ve 25 TL/desi olarak seçilmiştir. Ödev planı koli için
 (en × boy × yükseklik) / 3000 formülünü belirtir. Ölçüler santimetredir.
-Taşıma ücretleri ve ağırlık sınırları ders kapsamında kesinleştirilecektir.
+Tarife Models\Gonderi.cs içindedir. Türe özgü ağırlık ve boyut sınırları
+üçüncü haftada Zarf, Paket ve Koli sınıflarıyla eklenecektir.
 
 BELGELER
 IzKargo-Hafta1.pdf      Roller, süreç, sınıf modeli, ER, veri ve doğrulama

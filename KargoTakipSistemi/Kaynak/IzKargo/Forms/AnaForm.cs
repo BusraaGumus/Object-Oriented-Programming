@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using IzKargo.Data;
+using IzKargo.Models;
 
 namespace IzKargo.Forms
 {
@@ -15,6 +17,22 @@ namespace IzKargo.Forms
             using (var stream = typeof(AnaForm).Assembly.GetManifestResourceStream("IzKargo.ico"))
                 Icon = new Icon(stream);
         }
+
+        private void Ac(Form form)
+        {
+            using (form) form.ShowDialog(this);
+        }
+
+        private void YeniGonderiAc(object sender, EventArgs e) => Ac(new GonderiKabulFormu());
+        private void GonderileriAc(object sender, EventArgs e) => Ac(new GonderiListeFormu());
+
+        private void MusterileriAc(object sender, EventArgs e) => Ac(new TanimFormu<Musteri>("Müşteriler",
+            VeriTabani.MusterileriGetir, m => new MusteriFormu(m), VeriTabani.MusteriSil,
+            ("Ad", "Ad soyad", 110), ("Telefon", "Telefon", 80), ("Adres", "Adres", 200), ("Eposta", "E-posta", 130)));
+
+        private void SubeleriAc(object sender, EventArgs e) => Ac(new TanimFormu<Sube>("Şubeler",
+            VeriTabani.SubeleriGetir, s => new SubeFormu(s), VeriTabani.SubeSil,
+            ("Kod", "Kod", 50), ("SubeAdi", "Şube adı", 90), ("Il", "İl", 70), ("Ilce", "İlçe", 80), ("Adres", "Adres", 200)));
 
         private void RaporAc(object sender, EventArgs e)
         {
