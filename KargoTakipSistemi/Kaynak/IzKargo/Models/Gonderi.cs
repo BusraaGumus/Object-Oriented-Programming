@@ -1,74 +1,100 @@
-﻿using System;
+using System;
 
 namespace IzKargo.Models
 {
-    // Üçüncü haftada Zarf, Paket ve Koli bu sınıftan türetilecek.
-    public class Gonderi
+    // Bütün gönderi türlerinin taban sınıfı. Ortak bilgileri ve kontrolleri taşır.
+    // Ücreti, etiketi ve sınırları her tür kendi sınıfında belirler.
+    public abstract class Gonderi
     {
         public const string Hazirlaniyor = "Hazırlanıyor";
+        public const string Yolda = "Yolda";
+        public const string TeslimEdildi = "Teslim Edildi";
+
+        public static readonly string[] Turler = { Zarf.Ad, Paket.Ad, Koli.Ad };
 
         public int Id { get; set; }
         public string TakipNo { get; set; }
         public DateTime KabulZamani { get; set; }
         public string Durum { get; set; }
 
+        public abstract string Tur { get; }
         public Musteri Gonderici { get; }
         public Musteri Alici { get; }
         public Sube Cikis { get; }
         public Sube Varis { get; }
-        public string Tur { get; }
         public decimal AgirlikKg { get; }
+        public string TeslimAdresi { get; }
+
+        // Zarf ve pakette isteğe bağlı, kolide zorunludur. Girilmemişse null kalır.
         public decimal? EnCm { get; }
         public decimal? BoyCm { get; }
         public decimal? YukseklikCm { get; }
-        public string TeslimAdresi { get; }
 
-        public Gonderi(string tur, Musteri gonderici, Musteri alici, Sube cikis, Sube varis,
-            decimal agirlikKg, string teslimAdresi, decimal en = 0, decimal boy = 0, decimal yukseklik = 0)
+        protected Gonderi(Musteri gonderici, Musteri alici, Sube cikis, Sube varis, decimal agirlikKg,
+            string teslimAdresi, decimal en, decimal boy, decimal yukseklik)
         {
             if (gonderici == null || alici == null)
                 throw new ArgumentException("Gönderici ve alıcıyı seçin.");
             if (cikis == null || varis == null)
                 throw new ArgumentException("Çıkış ve varış şubelerini seçin.");
-            if (tur != "Zarf" && tur != "Paket" && tur != "Koli")
-                throw new ArgumentException("Gönderi türünü seçin.");
-            if (agirlikKg <= 0)
-                throw new ArgumentException("Ağırlık sıfırdan büyük olmalıdır.");
-            if (tur == "Koli" && (en <= 0 || boy <= 0 || yukseklik <= 0))
-                throw new ArgumentException("Koli için en, boy ve yükseklik girilmelidir.");
             if (string.IsNullOrWhiteSpace(teslimAdresi))
                 throw new ArgumentException("Teslim adresini yazın.");
+            if (agirlikKg <= 0)
+                throw new ArgumentException("Ağırlık sıfırdan büyük olmalıdır.");
 
-            Tur = tur;
             Gonderici = gonderici;
             Alici = alici;
             Cikis = cikis;
             Varis = varis;
             AgirlikKg = agirlikKg;
             TeslimAdresi = teslimAdresi.Trim();
-            if (tur == "Koli")
-            {
-                EnCm = en;
-                BoyCm = boy;
-                YukseklikCm = yukseklik;
-            }
+            if (en == 0 && boy == 0 && yukseklik == 0) return;
+
+            if (en <= 0 || boy <= 0 || yukseklik <= 0)
+                throw new ArgumentException("En, boy ve yüksekliğin üçünü de sıfırdan büyük girin.");
+            EnCm = en;
+            BoyCm = boy;
+            YukseklikCm = yukseklik;
         }
 
-        // Yalnızca kolide değer taşır. SQL'deki Desi sütunuyla aynı formül ve yuvarlama kullanılır.
-        public decimal? Desi => Tur != "Koli" ? (decimal?)null
-            : Math.Round(EnCm.Value * BoyCm.Value * YukseklikCm.Value / 3000m, 3, MidpointRounding.AwayFromZero);
+        // Türün tarifesini bilen sınıf bu metodu geçersiz kılar.
+        public virtual decimal UcretHesapla() => 0m;
 
-        // Örnek tarife: zarf 65 TL, paket 45 TL/kg, koli 25 TL/desi
-        public decimal UcretHesapla()
+        // Etikette bütün türlerde ortak olan bölüm. Türler kendi satırını ekler.
+        public virtual string EtiketMetni() =>
+            Tur.ToUpper() + "   " + TakipNo + Environment.NewLine
+            + Gonderici.Ad + " → " + Alici.Ad + Environment.NewLine
+            + Cikis + " → " + Varis + Environment.NewLine
+            + TeslimAdresi;
+
+        // Türü yalnızca burada sınıfa çeviririz. Form ve veritabanı aynı yolu kullanır.
+        public static Gonderi Olustur(string tur, Musteri gonderici, Musteri alici, Sube cikis, Sube varis,
+            decimal agirlikKg, string teslimAdresi, decimal en = 0, decimal boy = 0, decimal yukseklik = 0)
         {
-            decimal tutar;
-            switch (Tur)
+            switch (tur)
             {
-                case "Zarf": tutar = 65m; break;
-                case "Paket": tutar = AgirlikKg * 45m; break;
-                default: tutar = Desi.Value * 25m; break;
+                case Zarf.Ad: return new Zarf(gonderici, alici, cikis, varis, agirlikKg, teslimAdresi, en, boy, yukseklik);
+                case Paket.Ad: return new Paket(gonderici, alici, cikis, varis, agirlikKg, teslimAdresi, en, boy, yukseklik);
+                case Koli.Ad: return new Koli(gonderici, alici, cikis, varis, agirlikKg, teslimAdresi, en, boy, yukseklik);
+                default: throw new ArgumentException("Gönderi türünü seçin.");
             }
-            return Math.Round(tutar, 2, MidpointRounding.AwayFromZero);
         }
+
+        protected void AgirlikSiniri(decimal enAz, decimal enCok)
+        {
+            if (AgirlikKg < enAz || AgirlikKg > enCok)
+                throw new ArgumentException(Tur + " ağırlığı " + enAz.ToString("0.###") + " ile "
+                    + enCok.ToString("0.###") + " kg arasında olmalıdır.");
+        }
+
+        protected void OlcuSiniri(decimal enCokEn, decimal enCokBoy, decimal enCokYukseklik)
+        {
+            if (EnCm > enCokEn || BoyCm > enCokBoy || YukseklikCm > enCokYukseklik)
+                throw new ArgumentException(Tur + " en fazla " + enCokEn.ToString("0.##") + " × " + enCokBoy.ToString("0.##")
+                    + " × " + enCokYukseklik.ToString("0.##") + " cm olabilir.");
+        }
+
+        protected static decimal Yuvarla(decimal deger, int basamak = 2) =>
+            Math.Round(deger, basamak, MidpointRounding.AwayFromZero);
     }
 }

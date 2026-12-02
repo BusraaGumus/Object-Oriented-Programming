@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -9,30 +9,55 @@ using IzKargo.Models;
 
 namespace IzKargo.Forms
 {
+    // Sol menü ve seçilen sayfanın açıldığı alan
+    [DesignerCategory("Code")]
     public partial class AnaForm : Form
     {
+        private readonly ToolTip ipucu = new ToolTip();
+        private TemelForm sayfa;
+
         public AnaForm()
         {
             InitializeComponent();
             using (var stream = typeof(AnaForm).Assembly.GetManifestResourceStream("IzKargo.ico"))
                 Icon = new Icon(stream);
+            Load += GenelBakisAc;
         }
 
-        private void Ac(Form form)
+        private void Goster(TemelForm yeni, Button secilen)
         {
-            using (form) form.ShowDialog(this);
+            foreach (var dugme in new[] { btnGenel, btnGonderiler, btnMusteriler, btnSubeler })
+                dugme.BackColor = dugme == secilen ? Tema.PetrolAcik : Tema.Petrol;
+            sayfa?.Dispose();
+            sayfa = yeni;
+            yeni.Gom(icerik);
         }
 
-        private void YeniGonderiAc(object sender, EventArgs e) => Ac(new GonderiKabulFormu());
-        private void GonderileriAc(object sender, EventArgs e) => Ac(new GonderiListeFormu());
+        private void GenelBakisAc(object sender, EventArgs e) => Goster(new GenelBakisFormu(), btnGenel);
+        private void GonderileriAc(object sender, EventArgs e) => Goster(new GonderiListeFormu(), btnGonderiler);
 
-        private void MusterileriAc(object sender, EventArgs e) => Ac(new TanimFormu<Musteri>("Müşteriler",
+        private void MusterileriAc(object sender, EventArgs e) => Goster(new TanimFormu<Musteri>("Müşteriler",
             VeriTabani.MusterileriGetir, m => new MusteriFormu(m), VeriTabani.MusteriSil,
-            ("Ad", "Ad soyad", 110), ("Telefon", "Telefon", 80), ("Adres", "Adres", 200), ("Eposta", "E-posta", 130)));
+            ("Ad", "Ad soyad", 110), ("Telefon", "Telefon", 80), ("Adres", "Adres", 200), ("Eposta", "E-posta", 130)), btnMusteriler);
 
-        private void SubeleriAc(object sender, EventArgs e) => Ac(new TanimFormu<Sube>("Şubeler",
+        private void SubeleriAc(object sender, EventArgs e) => Goster(new TanimFormu<Sube>("Şubeler",
             VeriTabani.SubeleriGetir, s => new SubeFormu(s), VeriTabani.SubeSil,
-            ("Kod", "Kod", 50), ("SubeAdi", "Şube adı", 90), ("Il", "İl", 70), ("Ilce", "İlçe", 80), ("Adres", "Adres", 200)));
+            ("Kod", "Kod", 50), ("SubeAdi", "Şube adı", 90), ("Il", "İl", 70), ("Ilce", "İlçe", 80), ("Adres", "Adres", 200)), btnSubeler);
+
+        // Kayıttan sonra liste açılır. Yeni gönderi ilk satırda seçili gelir.
+        private void YeniGonderiAc(object sender, EventArgs e)
+        {
+            using (var form = new GonderiKabulFormu())
+                if (form.ShowDialog(this) == DialogResult.OK) GonderileriAc(sender, e);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.N)) YeniGonderiAc(this, EventArgs.Empty);
+            else if (keyData == Keys.F5) sayfa?.Yenile();
+            else return base.ProcessCmdKey(ref msg, keyData);
+            return true;
+        }
 
         private void RaporAc(object sender, EventArgs e)
         {
@@ -57,6 +82,12 @@ namespace IzKargo.Forms
                 MessageBox.Show(this, "PDF dosyasını Belgeler klasöründen bir PDF okuyucuyla açabilirsiniz.",
                     "Rapor açılamadı", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) ipucu.Dispose();
+            base.Dispose(disposing);
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using IzKargo.Data;
 using IzKargo.Models;
@@ -54,10 +55,13 @@ namespace IzKargo.Forms
             this.telefon = telefon;
             this.adres = adres;
             this.eposta = eposta;
+            telefon.KeyPress += (s, e) => e.Handled = !char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar);
         }
 
         protected override void Kaydet()
         {
+            if (eposta.Text.Trim() != "" && !Regex.IsMatch(eposta.Text.Trim(), @"\A[^@\s]+@[^@\s]+\.[^@\s]+\z"))
+                throw new ArgumentException("E-posta adresini ad@ornek.com biçiminde yazın.");
             // İsteğe bağlı alanlar boşsa kısa kurucu yeterlidir.
             bool kisa = string.IsNullOrWhiteSpace(adres.Text) && string.IsNullOrWhiteSpace(eposta.Text);
             var m = kisa

@@ -1,18 +1,20 @@
 ﻿İZ KARGO
 Kargo Takip Sistemi — Proje 14
-Nesne Yönelimli Programlama • İkinci hafta
+Nesne Yönelimli Programlama • Üçüncü hafta
 İkbal Büşra Gümüş / 363425031
 
 HIZLI BAŞLANGIÇ
 Önce aşağıdaki SQL kurulumunu yapın, sonra Kaynak\IzKargo.sln dosyasını açıp
-F5'e basın. Açılış ekranı SQL bağlantısı olmadan da görünür.
+F5'e basın. Pencere SQL bağlantısı olmadan da açılır, listeler boş kalır.
 Derlemeden denemek için Calistir\IzKargo.exe dosyasını açabilirsiniz.
 
 EKRANLAR
-Yeni gönderi    Ücreti hesaplar, takip numarası verir, ilk hareketi yazar.
-Gönderiler      Bütün gönderileri güncel durumlarıyla listeler.
+Genel bakış     Durum sayıları, toplam ücret ve son on gönderi.
+Yeni gönderi    Türe göre sınırları gösterir, ücreti hesaplar, takip numarası verir.
+Gönderiler      Arama, tür bazında toplamlar ve seçili gönderinin etiketi.
 Müşteriler      Ekleme, düzenleme, silme ve arama.
 Şubeler         Ekleme, düzenleme, silme ve arama.
+Kısayollar      Ctrl+N yeni gönderi, F5 yenile.
 
 VISUAL STUDIO
 Kaynak\IzKargo.sln dosyasını Visual Studio 2022 veya daha yeni bir sürümde
@@ -50,8 +52,14 @@ aşağıdaki sırayla çalıştırın.
 Gönderi türleri Zarf, Paket ve Koli'dir. Örnek ücretler sırasıyla 65 TL,
 45 TL/kg ve 25 TL/desi olarak seçilmiştir. Ödev planı koli için
 (en × boy × yükseklik) / 3000 formülünü belirtir. Ölçüler santimetredir.
-Tarife Models\Gonderi.cs içindedir. Türe özgü ağırlık ve boyut sınırları
-üçüncü haftada Zarf, Paket ve Koli sınıflarıyla eklenecektir.
+SINIF YAPISI (HAFTA 3)
+Gonderi soyut taban sınıftır. Zarf, Paket ve Koli ondan türer ve
+UcretHesapla ile EtiketMetni virtual metotlarını geçersiz kılar.
+Zarf    sabit 65 TL       en fazla 0,5 kg, ölçü verilirse 35 × 35 × 3 cm
+Paket   45 TL / kg        0,1 - 30 kg, ölçü verilirse 60 × 60 × 60 cm
+Koli    25 TL / desi      0,1 - 50 kg, üç ölçü zorunlu, her kenar 10 - 150 cm
+Sınır dışı değerler ArgumentException ile reddedilir. Sınırlar ders için
+seçilmiştir, resmi bir taşıma tarifesi değildir.
 
 BELGELER
 IzKargo-Hafta1.pdf      Roller, süreç, sınıf modeli, ER, veri ve doğrulama

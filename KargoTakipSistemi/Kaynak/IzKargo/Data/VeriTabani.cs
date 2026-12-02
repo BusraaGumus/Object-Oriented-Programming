@@ -126,19 +126,33 @@ VALUES (@ad, @telefon, @adres, @eposta); SELECT CAST(SCOPE_IDENTITY() AS int);",
 
         // ---- Gönderiler ----
 
-        public static List<Gonderi> GonderileriGetir()
+        // Sınırlar konmadan önce kaydedilmiş uygunsuz bir gönderi listeyi durdurmaz, numarası okunamayan'a yazılır.
+        public static List<Gonderi> GonderileriGetir(List<string> okunamayan)
         {
             var musteriler = MusterileriGetir().ToDictionary(m => m.Id);
             var subeler = SubeleriGetir().ToDictionary(s => s.Id);
-            return Oku("SELECT * FROM dbo.vw_GonderiDurumlari ORDER BY KabulZamani DESC, GonderiId DESC",
-                o => new Gonderi((string)o["Tur"], musteriler[(int)o["GondericiId"]], musteriler[(int)o["AliciId"]],
-                    subeler[(int)o["CikisSubeId"]], subeler[(int)o["VarisSubeId"]], (decimal)o["AgirlikKg"],
-                    (string)o["TeslimAdresi"], o["EnCm"] as decimal? ?? 0, o["BoyCm"] as decimal? ?? 0,
-                    o["YukseklikCm"] as decimal? ?? 0)
+            var gonderiler = Oku("SELECT * FROM dbo.vw_GonderiDurumlari ORDER BY KabulZamani DESC, GonderiId DESC", o =>
+            {
+                try
                 {
-                    Id = (int)o["GonderiId"], TakipNo = (string)o["TakipNo"],
-                    KabulZamani = (DateTime)o["KabulZamani"], Durum = o["Durum"] as string
-                });
+                    var g = Gonderi.Olustur((string)o["Tur"], musteriler[(int)o["GondericiId"]],
+                        musteriler[(int)o["AliciId"]], subeler[(int)o["CikisSubeId"]], subeler[(int)o["VarisSubeId"]],
+                        (decimal)o["AgirlikKg"], (string)o["TeslimAdresi"], o["EnCm"] as decimal? ?? 0,
+                        o["BoyCm"] as decimal? ?? 0, o["YukseklikCm"] as decimal? ?? 0);
+                    g.Id = (int)o["GonderiId"];
+                    g.TakipNo = (string)o["TakipNo"];
+                    g.KabulZamani = (DateTime)o["KabulZamani"];
+                    g.Durum = o["Durum"] as string;
+                    return g;
+                }
+                catch (ArgumentException)
+                {
+                    okunamayan.Add((string)o["TakipNo"]);
+                    return null;
+                }
+            });
+            gonderiler.RemoveAll(g => g == null);
+            return gonderiler;
         }
 
         // Gönderi ile ilk takip kaydı aynı işlemde yazılır. Biri başarısız olursa ikisi de geri alınır.

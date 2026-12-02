@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Data.SqlClient;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace IzKargo.Forms
@@ -9,13 +10,15 @@ namespace IzKargo.Forms
     [System.ComponentModel.DesignerCategory("Code")]
     public class TemelForm : Form
     {
+        private int sonYukleme;
+
         protected TemelForm(string baslik, int genislik, int yukseklik, bool sabit)
         {
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             Font = new Font("Segoe UI", 10f);
-            BackColor = Color.FromArgb(247, 248, 245);
+            BackColor = Tema.Zemin;
             ForeColor = Tema.Murekkep;
             Text = "İz Kargo | " + baslik;
             StartPosition = FormStartPosition.CenterParent;
@@ -31,6 +34,20 @@ namespace IzKargo.Forms
             }
             else MinimumSize = new Size(genislik * 4 / 5, yukseklik * 4 / 5);
         }
+
+        // Formu ayrı pencere yerine ana penceredeki alanda açar.
+        internal void Gom(Control alan)
+        {
+            MinimumSize = Size.Empty;
+            TopLevel = false;
+            FormBorderStyle = FormBorderStyle.None;
+            Dock = DockStyle.Fill;
+            alan.Controls.Add(this);
+            Show();
+        }
+
+        // F5 ile ve bir kayıt değişince çağrılır.
+        public virtual Task Yenile() => Task.CompletedTask;
 
         // İki sütunlu sayfa. Yüksekliği 0 verilen satır kalan alanı doldurur.
         protected TableLayoutPanel Sayfa(int etiketGenisligi, params int[] satirlar)
@@ -85,6 +102,27 @@ namespace IzKargo.Forms
             Text = metin, AutoSize = true, ForeColor = Tema.Soluk, Margin = new Padding(0, 9, 6, 0)
         };
 
+        // Eşit genişlikte yan yana kutular
+        internal static TableLayoutPanel Kartlar(params Control[] kutular)
+        {
+            var satir = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, RowCount = 1, ColumnCount = kutular.Length };
+            satir.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            for (int i = 0; i < kutular.Length; i++)
+            {
+                satir.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / kutular.Length));
+                satir.Controls.Add(kutular[i], i, 0);
+            }
+            return satir;
+        }
+
+        // Sayfa başlığı ve yanındaki kısa durum bilgisi
+        protected static Control Baslik(string metin, Label bilgi)
+        {
+            bilgi.Margin = new Padding(6, 13, 0, 0);
+            return Serit(new Label { Text = metin, AutoSize = true, Font = new Font("Segoe UI Semibold", 17f),
+                Margin = new Padding(0, 0, 8, 0) }, bilgi);
+        }
+
         internal static Button Dugme(string metin, int genislik, EventHandler tiklama, bool ana = false)
         {
             var dugme = new Button
@@ -95,7 +133,7 @@ namespace IzKargo.Forms
             };
             dugme.FlatAppearance.BorderSize = ana ? 0 : 1;
             dugme.FlatAppearance.BorderColor = Color.FromArgb(190, 210, 204);
-            dugme.FlatAppearance.MouseOverBackColor = ana ? Color.FromArgb(12, 92, 87) : Color.FromArgb(226, 245, 238);
+            dugme.FlatAppearance.MouseOverBackColor = ana ? Tema.PetrolAcik : Tema.Nane;
             dugme.Click += tiklama;
             return dugme;
         }
@@ -148,10 +186,10 @@ namespace IzKargo.Forms
                 islem();
                 return true;
             }
-            catch (Exception hata) when (hata is ArgumentException || hata is InvalidOperationException || hata is SqlException)
+            catch (Exception hata) when (Beklenen(hata))
             {
                 Cursor = Cursors.Default;
-                MessageBox.Show(this, HataMetni(hata), "İşlem tamamlanamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(TopLevelControl, HataMetni(hata), "İşlem tamamlanamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
             finally
@@ -159,6 +197,35 @@ namespace IzKargo.Forms
                 Cursor = Cursors.Default;
             }
         }
+
+        // Veriyi arka planda okur, pencere donmaz. Üst üste istekte yalnızca sonuncusu gösterilir.
+        protected async Task Yukle<T>(Label bilgi, Func<T> oku, Action<T> goster, bool iletiGoster = true)
+        {
+            int sira = ++sonYukleme;
+            bilgi.ForeColor = Tema.Soluk;
+            bilgi.Text = "Yükleniyor…";
+            UseWaitCursor = true;
+            try
+            {
+                T veri = await Task.Run(oku);
+                if (sira == sonYukleme && !IsDisposed) goster(veri);
+            }
+            catch (Exception hata) when (Beklenen(hata))
+            {
+                if (sira != sonYukleme || IsDisposed) return;
+                bilgi.ForeColor = Tema.Uyari;
+                bilgi.Text = "Veriler alınamadı. F5 ile yeniden deneyin.";
+                if (iletiGoster)
+                    MessageBox.Show(TopLevelControl, HataMetni(hata), "Veriler alınamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (sira == sonYukleme && !IsDisposed) UseWaitCursor = false;
+            }
+        }
+
+        private static bool Beklenen(Exception hata) =>
+            hata is ArgumentException || hata is InvalidOperationException || hata is SqlException;
 
         private static string HataMetni(Exception hata)
         {
