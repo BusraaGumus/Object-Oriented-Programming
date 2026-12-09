@@ -1,6 +1,6 @@
 ﻿İZ KARGO
 Kargo Takip Sistemi — Proje 14
-Nesne Yönelimli Programlama • Üçüncü hafta
+Nesne Yönelimli Programlama • Dördüncü hafta
 İkbal Büşra Gümüş / 363425031
 
 HIZLI BAŞLANGIÇ
@@ -9,12 +9,19 @@ F5'e basın. Pencere SQL bağlantısı olmadan da açılır, listeler boş kalı
 Derlemeden denemek için Calistir\IzKargo.exe dosyasını açabilirsiniz.
 
 EKRANLAR
-Genel bakış     Durum sayıları, toplam ücret ve son on gönderi.
-Yeni gönderi    Türe göre sınırları gösterir, ücreti hesaplar, takip numarası verir.
-Gönderiler      Arama, tür bazında toplamlar ve seçili gönderinin etiketi.
-Müşteriler      Ekleme, düzenleme, silme ve arama.
-Şubeler         Ekleme, düzenleme, silme ve arama.
-Kısayollar      Ctrl+N yeni gönderi, F5 yenile.
+Genel bakış     Rota üzerinde durum sayıları, bekleyen işler ve tür dağılımı.
+Gönderiler      Durum süzgeci, arama, toplam ağırlık ve ücret, seçili irsaliye.
+Gönderi detayı  İrsaliye, takip geçmişi, sıradaki durum adımı, etiket kopyalama.
+Durum yönetimi  Üç şeritli pano. Kart seçilip yola çıkarılır veya teslim edilir.
+Yeni gönderi    Türe göre sınırları ve canlı irsaliye önizlemesini gösterir.
+Müşteriler      Ekleme, düzenleme, silme, arama ve kişinin gönderileri.
+Şubeler         Şube ve kurye ekleme, düzenleme, silme ve arama.
+Kısayollar      Ctrl+N yeni gönderi, Ctrl+F takip no kutusu, F5 yenile.
+
+DURUM AKIŞI
+Hazırlanıyor, Yolda, Teslim Edildi sırasıyla ilerler. Yola çıkarırken varış
+şubesinin kuryesi seçilir. Yeni açılan şubeye önce kurye ekleyin. Her adım
+TakipKayitlari tablosuna yazılır.
 
 VISUAL STUDIO
 Kaynak\IzKargo.sln dosyasını Visual Studio 2022 veya daha yeni bir sürümde
@@ -23,7 +30,8 @@ paketi gereklidir. Visual Studio'da IzKargo başlangıç projesiyle F5'e basın.
 Komut satırından derlemek için proje kökünde şu komutu çalıştırın.
 dotnet build Kaynak\IzKargo.sln -c Release
 
-Forms ekranları, Models sınıfları, Data ise VeriTabani sınıfını barındırır. App.config dosyası Windows kimlik doğrulamalı bağlantıyı
+Forms ekranları, Models sınıfları, Data ise VeriTabani ve
+KayitOturumu sınıflarını barındırır. App.config dosyası Windows kimlik doğrulamalı bağlantıyı
 tanımlar. Uygulamayı açmak herhangi bir veritabanı kurulumu başlatmaz.
 
 SQL SERVER KURULUMU
@@ -52,7 +60,8 @@ aşağıdaki sırayla çalıştırın.
 Gönderi türleri Zarf, Paket ve Koli'dir. Örnek ücretler sırasıyla 65 TL,
 45 TL/kg ve 25 TL/desi olarak seçilmiştir. Ödev planı koli için
 (en × boy × yükseklik) / 3000 formülünü belirtir. Ölçüler santimetredir.
-SINIF YAPISI (HAFTA 3)
+
+SINIF YAPISI
 Gonderi soyut taban sınıftır. Zarf, Paket ve Koli ondan türer ve
 UcretHesapla ile EtiketMetni virtual metotlarını geçersiz kılar.
 Zarf    sabit 65 TL       en fazla 0,5 kg, ölçü verilirse 35 × 35 × 3 cm
@@ -61,11 +70,17 @@ Koli    25 TL / desi      0,1 - 50 kg, üç ölçü zorunlu, her kenar 10 - 150 
 Sınır dışı değerler ArgumentException ile reddedilir. Sınırlar ders için
 seçilmiştir, resmi bir taşıma tarifesi değildir.
 
+Agirlik   + - < > == != işleçleri. Toplam ağırlıklar + ile hesaplanır.
+Ucret     + ve * işleçleri.
+KayitOturumu  IDisposable ve yıkıcı. Gönderi kabulü ve durum değişikliği bu
+sınıfla yapılır; onaylanmayan işlem geri alınır ve her kapanış, exe ile aynı
+klasördeki islem.log dosyasına yazılır.
+
 BELGELER
 IzKargo-Hafta1.pdf      Roller, süreç, sınıf modeli, ER, veri ve doğrulama
 SinifDiyagrami.pdf      Sınıf diyagramı
 ER-Diyagrami.pdf        Tablolar, anahtarlar ve çokluklar
 *.drawio                diagrams.net ile düzenlenebilen kaynaklar
-Baslangic.jpg           Windows Forms önizlemesi
+Baslangic.jpg           Birinci haftadaki ilk Windows Forms önizlemesi
 
 Birinci hafta teslimi, ödev planının 1, 16 ve 17. sayfalarına göre düzenlendi.

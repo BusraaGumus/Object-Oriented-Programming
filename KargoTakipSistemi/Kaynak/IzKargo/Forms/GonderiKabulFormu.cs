@@ -1,56 +1,67 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using IzKargo.Data;
 using IzKargo.Models;
 
 namespace IzKargo.Forms
 {
+    // Solda bilgiler, sağda canlı irsaliye önizlemesi
     [System.ComponentModel.DesignerCategory("Code")]
-    public sealed class GonderiKabulFormu : TemelForm
+    internal sealed class GonderiKabulFormu : TemelForm
     {
-        private readonly ComboBox gonderici = Liste(), alici = Liste(), cikis = Liste(), varis = Liste(), tur = Liste();
-        private readonly NumericUpDown agirlik = Sayi(3), en = Sayi(2), boy = Sayi(2), yukseklik = Sayi(2);
-        private readonly TextBox adres = new TextBox { Multiline = true, MaxLength = 250, Dock = DockStyle.Fill };
-        private readonly Label sinir = Yazi("Sınırları görmek için tür seçin.");
-        private readonly Label ucret = new Label { AutoSize = true, Anchor = AnchorStyles.Left };
-        private readonly Font buyuk = new Font("Segoe UI Semibold", 15f), kucuk = new Font("Segoe UI", 10f);
-
-        public GonderiKabulFormu() : base("Gönderi kabulü", 580, 584, true)
+        private readonly ComboBox gonderici = Liste(), alici = Liste(), cikis = Liste(), varis = Liste();
+        private readonly TurKutusu[] turler =
         {
-            tur.Items.AddRange(Gonderi.Turler);
-            var olculer = Serit(en, Yazi("×"), boy, Yazi("×"), yukseklik);
-            olculer.Margin = new Padding(3, 4, 3, 0);
+            new TurKutusu(Zarf.Ad, "Sabit ücret"), new TurKutusu(Paket.Ad, "Ağırlığa göre"), new TurKutusu(Koli.Ad, "Desiye göre")
+        };
+        private readonly NumericUpDown agirlik = Sayi(3), en = Sayi(2), boy = Sayi(2), yukseklik = Sayi(2);
+        private readonly TextBox adres = new TextBox
+        {
+            Multiline = true, MaxLength = 250, Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle,
+            Font = Tema.Yazi(Tema.Govde, 10.5f), BackColor = Tema.Beyaz
+        };
+        private readonly Label sinir = Yazi("", 9.5f);
+        private readonly Irsaliye irsaliye = new Irsaliye();
 
-            var sayfa = Sayfa(150, 42, 42, 42, 42, 42, 42, 42, 28, 76, 58, 0);
-            Alan(sayfa, 0, "Gönderici", gonderici);
-            Alan(sayfa, 1, "Alıcı", alici);
-            Alan(sayfa, 2, "Çıkış şubesi", cikis);
-            Alan(sayfa, 3, "Varış şubesi", varis);
-            Alan(sayfa, 4, "Tür", tur);
-            Alan(sayfa, 5, "Ağırlık (kg)", agirlik);
-            Alan(sayfa, 6, "En × boy × yük. (cm)", olculer);
-            Alan(sayfa, 7, "", sinir);
-            Alan(sayfa, 8, "Teslim adresi", adres);
-            Alan(sayfa, 9, "Ücret", ucret);
-            var kabul = Dugme("Gönderiyi kabul et", 160, (s, e) => Kaydet(), true);
-            var vazgec = Dugme("Vazgeç", 90, (s, e) => DialogResult = DialogResult.Cancel);
-            var alt = Serit(kabul, Dugme("Yeni müşteri", 120, (s, e) => YeniMusteri()), vazgec);
-            alt.Margin = new Padding(0, 8, 0, 0);
-            TamSatir(sayfa, 10, alt);
+        public GonderiKabulFormu() : base("Yeni gönderi", 1000, 664)
+        {
+            var yeni = new Dugme("Yeni müşteri", 130, Stil.Cizgi, YeniMusteri, Simge.Arti) { Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+            var turSatiri = Izgara(new[] { 0, 0, 0 }, new[] { 0 }, turler.Select((t, i) => ((Control)t, i, 0)).ToArray());
+            var olculer = Serit(en, Carpi(), boy, Carpi(), yukseklik);
+
+            var form = Izgara(new[] { 0, 0 }, new[] { 34, 20, 34, 12, 20, 34, 34, 62, 26, 20, 34, 24, 20, 96, 0 },
+                (Izgara(new[] { 0, 130 }, new[] { 0 }, (Yazi("Yeni gönderi", 19, Tema.Dar, Tema.Gece), 0, 0), (yeni, 1, 0)), 0, 0),
+                (Yazi("Gönderici"), 0, 1), (Yazi("Alıcı"), 1, 1), (gonderici, 0, 2), (alici, 1, 2),
+                (Yazi("Çıkış şubesi"), 0, 4), (Yazi("Varış şubesi"), 1, 4), (cikis, 0, 5), (varis, 1, 5),
+                (Yazi("Gönderi türü"), 0, 6), (turSatiri, 0, 7), (sinir, 0, 8),
+                (Yazi("Ağırlık (kg)"), 0, 9), (Yazi("En × boy × yükseklik (cm)"), 1, 9), (agirlik, 0, 10), (olculer, 1, 10),
+                (Yazi("Teslim adresi"), 0, 12), (adres, 0, 13));
+            foreach (var tam in new[] { form.GetControlFromPosition(0, 0), turSatiri, sinir, adres, form.GetControlFromPosition(0, 12) })
+                form.SetColumnSpan(tam, 2);
+            foreach (Control kutu in new Control[] { gonderici, alici, cikis, varis }) kutu.Margin = new Padding(0, 3, 12, 0);
+
+            var kabul = new Dugme("Gönderiyi kabul et", 196, Stil.Ana, Kaydet, Simge.Onay);
+            var vazgec = new Dugme("Vazgeç", 128, Stil.Cizgi, () => DialogResult = DialogResult.Cancel) { Margin = Padding.Empty };
+            var yan = Izgara(new[] { 0 }, new[] { 0, 46 }, (irsaliye, 0, 0), (Serit(kabul, vazgec), 0, 1));
+            yan.Margin = new Padding(24, 0, 0, 0);
+
+            var sayfa = Izgara(new[] { 0, 340 }, new[] { 0 }, (form, 0, 0), (yan, 1, 0));
+            sayfa.Padding = new Padding(24, 18, 24, 18);
+            Controls.Add(sayfa);
             CancelButton = vazgec;
 
             alici.SelectedIndexChanged += (s, e) => adres.Text = (alici.SelectedItem as Musteri)?.Adres ?? "";
-            foreach (var kutu in new[] { gonderici, alici, cikis, varis, tur })
-                kutu.SelectedIndexChanged += (s, e) => Onizle();
-            foreach (var kutu in new[] { agirlik, en, boy, yukseklik })
-                kutu.ValueChanged += (s, e) => Onizle();
+            foreach (var kutu in new[] { gonderici, alici, cikis, varis }) kutu.SelectedIndexChanged += (s, e) => Onizle();
+            foreach (var tur in turler) tur.CheckedChanged += (s, e) => Onizle();
+            foreach (var kutu in new[] { agirlik, en, boy, yukseklik }) kutu.ValueChanged += (s, e) => Onizle();
             adres.TextChanged += (s, e) => Onizle();
 
             Load += async (s, e) =>
             {
-                await Yukle(ucret, () => (VeriTabani.MusterileriGetir(), VeriTabani.SubeleriGetir()), veri =>
+                await Yukle(sinir, () => (VeriTabani.MusterileriGetir(), VeriTabani.SubeleriGetir()), veri =>
                 {
                     MusterileriDoldur(veri.Item1, 0, 0);
                     cikis.Items.AddRange(veri.Item2.ToArray());
@@ -61,9 +72,14 @@ namespace IzKargo.Forms
             ResumeLayout(true);
         }
 
+        private string SecilenTur => turler.FirstOrDefault(t => t.Checked)?.Text ?? "";
+
+        private static Label Carpi() => new Label { Text = "×", AutoSize = true, ForeColor = Tema.Soluk, Margin = new Padding(0, 6, 4, 0) };
+
         private static NumericUpDown Sayi(int kesir) => new NumericUpDown
         {
-            DecimalPlaces = kesir, Maximum = 1000, Width = 95, Anchor = AnchorStyles.Left, Margin = new Padding(3, 3, 6, 3)
+            DecimalPlaces = kesir, Maximum = 1000, Width = 84, Anchor = AnchorStyles.Left, Margin = new Padding(0, 3, 4, 0),
+            Font = Tema.Yazi(Tema.Govde, 11), BorderStyle = BorderStyle.FixedSingle
         };
 
         private void MusterileriDoldur(List<Musteri> musteriler, int gondericiId, int aliciId)
@@ -95,29 +111,39 @@ namespace IzKargo.Forms
             }
         }
 
-        private Gonderi Olustur() => Gonderi.Olustur(tur.Text, gonderici.SelectedItem as Musteri,
+        private Gonderi Olustur() => Gonderi.Olustur(SecilenTur, gonderici.SelectedItem as Musteri,
             alici.SelectedItem as Musteri, cikis.SelectedItem as Sube, varis.SelectedItem as Sube,
             agirlik.Value, adres.Text, en.Value, boy.Value, yukseklik.Value);
 
-        // Bilgiler geçerliyse ücreti, değilse eksik olan ilk bilgiyi gösterir.
+        // Bilgiler geçerliyse ücreti, değilse eksik olan ilk bilgiyi irsaliyede gösterir.
         private void Onizle()
         {
-            sinir.Text = tur.Text == Zarf.Ad ? Zarf.Sinirlar : tur.Text == Paket.Ad ? Paket.Sinirlar
-                : tur.Text == Koli.Ad ? Koli.Sinirlar : "Sınırları görmek için tür seçin.";
+            string tur = SecilenTur;
+            sinir.Text = tur == Zarf.Ad ? Zarf.Sinirlar : tur == Paket.Ad ? Paket.Sinirlar
+                : tur == Koli.Ad ? Koli.Sinirlar : "Sınırları görmek için tür seçin.";
+
+            var cikisSubesi = cikis.SelectedItem as Sube;
+            var varisSubesi = varis.SelectedItem as Sube;
+            var bilgi = new IrsaliyeBilgisi
+            {
+                Tur = tur == "" ? null : tur,
+                CikisKodu = cikisSubesi?.Kod, CikisAdi = cikisSubesi?.SubeAdi,
+                VarisKodu = varisSubesi?.Kod, VarisAdi = varisSubesi?.SubeAdi,
+                Gonderici = (gonderici.SelectedItem as Musteri)?.Ad, Alici = (alici.SelectedItem as Musteri)?.Ad,
+                Adres = adres.Text.Trim() == "" ? null : adres.Text.Trim(),
+                Olcu = agirlik.Value > 0 ? new Agirlik(agirlik.Value).ToString() : null
+            };
             try
             {
                 var g = Olustur();
-                ucret.Font = buyuk;
-                ucret.ForeColor = Tema.Deniz;
-                ucret.Text = g.UcretHesapla().ToString("N2") + " TL"
-                    + (g is Koli koli ? "  (" + koli.Desi.ToString("0.###") + " desi)" : "");
+                bilgi.Ucret = g.UcretHesapla().ToString();
+                bilgi.Desi = (g as Koli)?.Desi.ToString("0.###");
             }
             catch (ArgumentException eksik)
             {
-                ucret.Font = kucuk;
-                ucret.ForeColor = Tema.Soluk;
-                ucret.Text = eksik.Message;
+                bilgi.Not = eksik.Message;
             }
+            irsaliye.Goster(bilgi);
         }
 
         private void Kaydet()
@@ -128,19 +154,9 @@ namespace IzKargo.Forms
                 g = Olustur();
                 VeriTabani.GonderiKabulEt(g);
             })) return;
-            MessageBox.Show(this, "Takip numarası: " + g.TakipNo + "\nÜcret: " + g.UcretHesapla().ToString("N2") + " TL",
+            MessageBox.Show(this, "Takip numarası: " + g.TakipNo + "\nÜcret: " + g.Ucret,
                 "Gönderi kabul edildi", MessageBoxButtons.OK, MessageBoxIcon.Information);
             DialogResult = DialogResult.OK;
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                buyuk.Dispose();
-                kucuk.Dispose();
-            }
-            base.Dispose(disposing);
         }
     }
 }

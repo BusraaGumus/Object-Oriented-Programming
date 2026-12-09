@@ -7,7 +7,7 @@ namespace IzKargo.Models
     {
         public const string Ad = "Koli";
         public const string Sinirlar = "0,1 - 50 kg. Üç ölçü de zorunlu, her kenar 10 - 150 cm.";
-        private const decimal DesiUcreti = 25m;
+        private static readonly Ucret DesiUcreti = new Ucret(25m);
 
         public override string Tur => Ad;
 
@@ -26,7 +26,7 @@ namespace IzKargo.Models
             OlcuSiniri(150m, 150m, 150m);
         }
 
-        public override decimal UcretHesapla() => Yuvarla(Desi * DesiUcreti);
+        public override Ucret UcretHesapla() => DesiUcreti * Desi;
 
         public override string EtiketMetni() => base.EtiketMetni() + Environment.NewLine
             + AgirlikKg.ToString("0.###") + " kg   " + EnCm.Value.ToString("0.##") + " × " + BoyCm.Value.ToString("0.##")

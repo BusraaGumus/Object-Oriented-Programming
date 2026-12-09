@@ -6,13 +6,12 @@
     <LangVersion>latest</LangVersion>
     <AssemblyTitle>İz Kargo</AssemblyTitle>
     <Product>İz Kargo</Product>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Gorseller\IzKargo.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Configuration" />
-    <EmbeddedResource Include="Gorseller\Rota.png" LogicalName="Rota.png" />
     <EmbeddedResource Include="Gorseller\IzKargo.ico" LogicalName="IzKargo.ico" />
     <None Include="../../Belgeler/IzKargo-Hafta1.pdf" Link="IzKargo-Hafta1.pdf"
           Condition="Exists('../../Belgeler/IzKargo-Hafta1.pdf')" CopyToOutputDirectory="PreserveNewest" />

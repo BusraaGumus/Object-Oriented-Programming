@@ -7,7 +7,7 @@ namespace IzKargo.Models
     {
         public const string Ad = "Paket";
         public const string Sinirlar = "0,1 - 30 kg. Ölçü isteğe bağlı, en fazla 60 × 60 × 60 cm.";
-        private const decimal KgUcreti = 45m;
+        private static readonly Ucret KgUcreti = new Ucret(45m);
 
         public override string Tur => Ad;
 
@@ -25,7 +25,7 @@ namespace IzKargo.Models
             OlcuSiniri(60m, 60m, 60m);
         }
 
-        public override decimal UcretHesapla() => Yuvarla(AgirlikKg * KgUcreti);
+        public override Ucret UcretHesapla() => KgUcreti * AgirlikKg;
 
         public override string EtiketMetni() => base.EtiketMetni() + Environment.NewLine
             + AgirlikKg.ToString("0.###") + " kg";

@@ -1,4 +1,3 @@
-using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -7,60 +6,63 @@ namespace IzKargo.Forms
     public partial class AnaForm
     {
         private Panel icerik;
-        private Button btnGenel, btnGonderiler, btnMusteriler, btnSubeler;
+        private Dugme[] sekmeler;
+        private TextBox txtTakip;
 
         private void InitializeComponent()
         {
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
-            BackColor = Tema.Zemin;
-            Font = new Font("Segoe UI", 10f);
+            BackColor = Tema.Kagit;
+            Font = Tema.Yazi(Tema.Govde, 10);
             ForeColor = Tema.Murekkep;
             Text = "İz Kargo | Kargo Takip Sistemi";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1280, 700);
+            MinimumSize = new Size(1180, 680);
             WindowState = FormWindowState.Maximized;
-            MinimumSize = new Size(1100, 650);
 
-            icerik = new Panel { Dock = DockStyle.Fill };
-            var menu = new TableLayoutPanel
+            sekmeler = new[]
             {
-                Dock = DockStyle.Left, Width = 216, BackColor = Tema.Petrol, ColumnCount = 1, RowCount = 8
+                new Dugme("Genel bakış", 108, Stil.Sekme, () => Goster(0)),
+                new Dugme("Gönderiler", 104, Stil.Sekme, () => Goster(1)),
+                new Dugme("Durum yönetimi", 132, Stil.Sekme, () => Goster(2)),
+                new Dugme("Müşteriler", 100, Stil.Sekme, () => Goster(3)),
+                new Dugme("Şubeler", 86, Stil.Sekme, () => Goster(4))
             };
-            menu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            foreach (int yukseklik in new[] { 88, 60, 46, 46, 46, 46, 0, 58 })
-                menu.RowStyles.Add(yukseklik == 0
-                    ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, yukseklik));
+            var menu = TemelForm.Serit(sekmeler);
+            foreach (var s in sekmeler) { s.Margin = Padding.Empty; s.Height = 64; }
 
-            var yeni = TemelForm.Dugme("Yeni gönderi", 184, YeniGonderiAc, true);
-            yeni.BackColor = Tema.Turuncu;
-            yeni.ForeColor = Tema.Murekkep;
-            yeni.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 160, 84);
-            yeni.Margin = new Padding(16, 0, 16, 0);
+            txtTakip = new TextBox
+            {
+                Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Tema.Yazi(Tema.Sabit, 11), MaxLength = 20,
+                BorderStyle = BorderStyle.FixedSingle,
+                AccessibleName = "Takip numarasıyla gönderi aç", Margin = new Padding(0, 0, 12, 0)
+            };
+            txtTakip.HandleCreated += (s, e) => SendMessage(txtTakip.Handle, 0x1501, (System.IntPtr)1, "Takip no + Enter");
+            txtTakip.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                TakipAc();
+            };
+
+            var yeni = new Dugme("Yeni gönderi", 136, Stil.Ana, YeniGonderiAc, Simge.Arti) { Anchor = AnchorStyles.Right, Margin = Padding.Empty };
             ipucu.SetToolTip(yeni, "Ctrl+N");
 
-            menu.Controls.Add(new Marka { Dock = DockStyle.Fill, Margin = Padding.Empty, AccessibleName = "İz Kargo" }, 0, 0);
-            menu.Controls.Add(yeni, 0, 1);
-            menu.Controls.Add(btnGenel = MenuDugmesi("Genel bakış", GenelBakisAc), 0, 2);
-            menu.Controls.Add(btnGonderiler = MenuDugmesi("Gönderiler", GonderileriAc), 0, 3);
-            menu.Controls.Add(btnMusteriler = MenuDugmesi("Müşteriler", MusterileriAc), 0, 4);
-            menu.Controls.Add(btnSubeler = MenuDugmesi("Şubeler", SubeleriAc), 0, 5);
-            menu.Controls.Add(MenuDugmesi("Proje raporu", RaporAc), 0, 7);
+            var ust = TemelForm.Izgara(new[] { 172, 0, 172, 136 }, new[] { 0 },
+                (new Marka { Dock = DockStyle.Fill, AccessibleName = "İz Kargo" }, 0, 0),
+                (menu, 1, 0), (txtTakip, 2, 0), (yeni, 3, 0));
+            ust.Dock = DockStyle.Top;
+            ust.Height = 64;
+            ust.BackColor = Tema.Gece;
+            ust.Padding = new Padding(0, 0, 16, 0);
 
+            icerik = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 0, 0, 0) };
             Controls.Add(icerik);
-            Controls.Add(menu);
+            Controls.Add(ust);
             ResumeLayout(true);
-        }
-
-        private static Button MenuDugmesi(string metin, EventHandler tiklama)
-        {
-            var dugme = TemelForm.Dugme(metin, 216, tiklama, true);
-            dugme.Dock = DockStyle.Fill;
-            dugme.Margin = Padding.Empty;
-            dugme.Padding = new Padding(16, 0, 0, 0);
-            dugme.TextAlign = ContentAlignment.MiddleLeft;
-            return dugme;
         }
     }
 }

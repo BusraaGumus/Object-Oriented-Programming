@@ -12,18 +12,31 @@ namespace IzKargo.Forms
     public abstract class KayitFormu : TemelForm
     {
         protected KayitFormu(string baslik, params (string Etiket, Control Kutu)[] alanlar)
-            : base(baslik, 500, alanlar.Length * 42 + 92, true)
+            : base(baslik, 500, alanlar.Length * 42 + 132)
         {
-            var satirlar = new int[alanlar.Length + 1];
-            for (int i = 0; i < alanlar.Length; i++) satirlar[i] = 42;
-            var sayfa = Sayfa(130, satirlar);
-            for (int i = 0; i < alanlar.Length; i++) Alan(sayfa, i, alanlar[i].Etiket, alanlar[i].Kutu);
+            var satirlar = new int[alanlar.Length + 2];
+            satirlar[0] = 44;
+            for (int i = 1; i <= alanlar.Length; i++) satirlar[i] = 42;
+            satirlar[alanlar.Length + 1] = 0;
+            var sayfa = Izgara(new[] { 130, 0 }, satirlar);
+            sayfa.Padding = new Padding(24, 14, 24, 14);
 
-            var kaydet = Dugme("Kaydet", 100, (s, e) => { if (Dene(Kaydet)) DialogResult = DialogResult.OK; }, true);
-            var vazgec = Dugme("Vazgeç", 90, (s, e) => DialogResult = DialogResult.Cancel);
+            var ust = Yazi(baslik, 18, Tema.Dar, Tema.Gece);
+            sayfa.Controls.Add(ust, 0, 0);
+            sayfa.SetColumnSpan(ust, 2);
+            for (int i = 0; i < alanlar.Length; i++)
+            {
+                sayfa.Controls.Add(Yazi(alanlar[i].Etiket), 0, i + 1);
+                sayfa.Controls.Add(alanlar[i].Kutu, 1, i + 1);
+            }
+
+            var kaydet = new Dugme("Kaydet", 110, Stil.Ana, () => { if (Dene(Kaydet)) DialogResult = DialogResult.OK; });
+            var vazgec = new Dugme("Vazgeç", 90, Stil.Cizgi, () => DialogResult = DialogResult.Cancel);
             var alt = Serit(kaydet, vazgec);
             alt.Margin = new Padding(0, 10, 0, 0);
-            TamSatir(sayfa, alanlar.Length, alt);
+            sayfa.Controls.Add(alt, 0, alanlar.Length + 1);
+            sayfa.SetColumnSpan(alt, 2);
+            Controls.Add(sayfa);
             AcceptButton = kaydet;
             CancelButton = vazgec;
             ResumeLayout(true);
@@ -98,5 +111,28 @@ namespace IzKargo.Forms
 
         protected override void Kaydet() =>
             VeriTabani.SubeKaydet(new Sube(kod.Text, ad.Text, il.Text, ilce.Text, adres.Text) { Id = id });
+    }
+
+    [System.ComponentModel.DesignerCategory("Code")]
+    public sealed class KuryeFormu : KayitFormu
+    {
+        private readonly int id, subeId;
+        private readonly TextBox ad, sicil;
+
+        public KuryeFormu(Sube sube, Kurye k = null)
+            : this(sube, k, Kutu(100, k?.AdSoyad), Kutu(12, k?.SicilNo))
+        {
+        }
+
+        private KuryeFormu(Sube sube, Kurye k, TextBox ad, TextBox sicil)
+            : base((k == null ? "Yeni kurye" : "Kuryeyi düzenle") + " • " + sube.SubeAdi, ("Ad soyad", ad), ("Sicil no", sicil))
+        {
+            id = k?.Id ?? 0;
+            subeId = sube.Id;
+            this.ad = ad;
+            this.sicil = sicil;
+        }
+
+        protected override void Kaydet() => VeriTabani.KuryeKaydet(new Kurye(ad.Text, sicil.Text, subeId) { Id = id });
     }
 }

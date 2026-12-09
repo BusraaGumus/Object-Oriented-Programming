@@ -52,10 +52,9 @@ namespace IzKargo.Data
             return liste;
         }
 
-        private static object Calistir(SqlConnection baglanti, SqlTransaction islem, string sql,
-            params SqlParameter[] parametreler)
+        private static object Calistir(SqlConnection baglanti, string sql, params SqlParameter[] parametreler)
         {
-            using (var komut = new SqlCommand(sql, baglanti, islem))
+            using (var komut = new SqlCommand(sql, baglanti))
             {
                 komut.Parameters.AddRange(parametreler);
                 return komut.ExecuteScalar();
@@ -65,7 +64,7 @@ namespace IzKargo.Data
         private static void Yaz(string sql, params SqlParameter[] parametreler)
         {
             using (var baglanti = BaglantiAc())
-                Calistir(baglanti, null, sql, parametreler);
+                Calistir(baglanti, sql, parametreler);
         }
 
         private static DateTime Simdi()
@@ -97,7 +96,7 @@ SET AdSoyad=@ad, Telefon=@telefon, Adres=@adres, Eposta=@eposta WHERE MusteriId=
                 return;
             }
             using (var baglanti = BaglantiAc())
-                m.Id = (int)Calistir(baglanti, null, @"INSERT dbo.Musteriler (AdSoyad, Telefon, Adres, Eposta)
+                m.Id = (int)Calistir(baglanti, @"INSERT dbo.Musteriler (AdSoyad, Telefon, Adres, Eposta)
 VALUES (@ad, @telefon, @adres, @eposta); SELECT CAST(SCOPE_IDENTITY() AS int);", degerler.ToArray());
         }
 
@@ -143,6 +142,9 @@ VALUES (@ad, @telefon, @adres, @eposta); SELECT CAST(SCOPE_IDENTITY() AS int);",
                     g.TakipNo = (string)o["TakipNo"];
                     g.KabulZamani = (DateTime)o["KabulZamani"];
                     g.Durum = o["Durum"] as string;
+                    g.KuryeId = o["KuryeId"] as int?;
+                    g.SonHareket = o["SonHareket"] as DateTime? ?? g.KabulZamani;
+                    g.KayitliUcret = new Ucret((decimal)o["Ucret"]);
                     return g;
                 }
                 catch (ArgumentException)
@@ -158,12 +160,12 @@ VALUES (@ad, @telefon, @adres, @eposta); SELECT CAST(SCOPE_IDENTITY() AS int);",
         // Gönderi ile ilk takip kaydı aynı işlemde yazılır. Biri başarısız olursa ikisi de geri alınır.
         public static void GonderiKabulEt(Gonderi g)
         {
-            using (var baglanti = BaglantiAc())
-            using (var islem = baglanti.BeginTransaction())
+            using (var oturum = new KayitOturumu(BaglantiAc(), "Gönderi kabulü"))
             {
                 DateTime zaman = Simdi();
-                string takipNo = YeniTakipNo(baglanti, islem, zaman);
-                int id = (int)Calistir(baglanti, islem, @"INSERT dbo.Gonderiler
+                string takipNo = YeniTakipNo(oturum, zaman);
+                Ucret ucret = g.UcretHesapla();
+                int id = (int)oturum.Calistir(@"INSERT dbo.Gonderiler
     (TakipNo, GondericiId, AliciId, CikisSubeId, VarisSubeId, Tur, AgirlikKg, EnCm, BoyCm, YukseklikCm,
      Ucret, KabulZamani, TeslimAdresi)
 VALUES (@no, @gonderici, @alici, @cikis, @varis, @tur, @agirlik, @en, @boy, @yukseklik, @ucret, @zaman, @adres);
@@ -174,28 +176,83 @@ SELECT CAST(SCOPE_IDENTITY() AS int);",
                     P("@tur", SqlDbType.NVarChar, g.Tur, 10), P("@agirlik", SqlDbType.Decimal, g.AgirlikKg),
                     P("@en", SqlDbType.Decimal, g.EnCm), P("@boy", SqlDbType.Decimal, g.BoyCm),
                     P("@yukseklik", SqlDbType.Decimal, g.YukseklikCm),
-                    P("@ucret", SqlDbType.Decimal, g.UcretHesapla()),
+                    P("@ucret", SqlDbType.Decimal, ucret.Tutar),
                     P("@zaman", SqlDbType.DateTime2, zaman), P("@adres", SqlDbType.NVarChar, g.TeslimAdresi, 250));
 
-                Calistir(baglanti, islem, @"INSERT dbo.TakipKayitlari (GonderiId, SubeId, Durum, OlayZamani, Aciklama)
-VALUES (@gonderi, @sube, @durum, @zaman, @aciklama)",
-                    P("@gonderi", SqlDbType.Int, id), P("@sube", SqlDbType.Int, g.Cikis.Id),
-                    P("@durum", SqlDbType.NVarChar, Gonderi.Hazirlaniyor, 20), P("@zaman", SqlDbType.DateTime2, zaman),
-                    P("@aciklama", SqlDbType.NVarChar, "Şubede kabul edildi.", 200));
-                islem.Commit();
+                HareketEkle(oturum, id, new TakipKaydi(Gonderi.Hazirlaniyor, zaman, g.Cikis, "Şubede kabul edildi."));
+                oturum.Onayla();
 
                 g.Id = id;
                 g.TakipNo = takipNo;
-                g.KabulZamani = zaman;
+                g.KabulZamani = g.SonHareket = zaman;
                 g.Durum = Gonderi.Hazirlaniyor;
+                g.KayitliUcret = ucret;
             }
         }
 
+        // ---- Takip ----
+
+        // Gönderiyi bir sonraki duruma geçirir. Kurye yalnızca yola çıkarken gereklidir.
+        public static void DurumIlerlet(Gonderi g, Kurye kurye, string aciklama)
+        {
+            using (var oturum = new KayitOturumu(BaglantiAc(), "Durum değişimi " + g.TakipNo))
+            {
+                // Ekran açıkken başka biri ilerletmiş olabilir.
+                var guncel = oturum.Calistir(@"SELECT TOP (1) Durum FROM dbo.TakipKayitlari WITH (UPDLOCK, HOLDLOCK)
+WHERE GonderiId=@id ORDER BY OlayZamani DESC, TakipKaydiId DESC", P("@id", SqlDbType.Int, g.Id)) as string;
+                if (guncel != g.Durum)
+                    throw new InvalidOperationException("Gönderinin durumu başka bir yerde değişmiş. Listeyi yenileyin.");
+
+                TakipKaydi kayit = g.SonrakiHareket(kurye, aciklama, Simdi());
+                if (kayit.Durum == Gonderi.Yolda)
+                    oturum.Calistir("UPDATE dbo.Gonderiler SET KuryeId=@kurye WHERE GonderiId=@id",
+                        P("@kurye", SqlDbType.Int, kurye.Id), P("@id", SqlDbType.Int, g.Id));
+                HareketEkle(oturum, g.Id, kayit);
+                oturum.Onayla();
+
+                if (kayit.Durum == Gonderi.Yolda) g.KuryeId = kurye.Id;
+                g.Durum = kayit.Durum;
+                g.SonHareket = kayit.OlayZamani;
+            }
+        }
+
+        private static void HareketEkle(KayitOturumu oturum, int gonderiId, TakipKaydi k) =>
+            oturum.Calistir(@"INSERT dbo.TakipKayitlari (GonderiId, SubeId, Durum, OlayZamani, Aciklama)
+VALUES (@gonderi, @sube, @durum, @zaman, @aciklama)",
+                P("@gonderi", SqlDbType.Int, gonderiId), P("@sube", SqlDbType.Int, k.Sube.Id),
+                P("@durum", SqlDbType.NVarChar, k.Durum, 20), P("@zaman", SqlDbType.DateTime2, k.OlayZamani),
+                P("@aciklama", SqlDbType.NVarChar, k.Aciklama, 200));
+
+        public static List<TakipKaydi> GecmisGetir(int gonderiId)
+        {
+            var subeler = SubeleriGetir().ToDictionary(s => s.Id);
+            return Oku(@"SELECT SubeId, Durum, OlayZamani, Aciklama FROM dbo.TakipKayitlari
+WHERE GonderiId=@id ORDER BY OlayZamani, TakipKaydiId",
+                o => new TakipKaydi((string)o["Durum"], (DateTime)o["OlayZamani"], subeler[(int)o["SubeId"]], o["Aciklama"] as string),
+                P("@id", SqlDbType.Int, gonderiId));
+        }
+
+        // ---- Kuryeler ----
+
+        public static List<Kurye> KuryeleriGetir() => Oku(
+            "SELECT KuryeId, SubeId, AdSoyad, SicilNo FROM dbo.Kuryeler ORDER BY AdSoyad",
+            o => new Kurye((string)o["AdSoyad"], (string)o["SicilNo"], (int)o["SubeId"]) { Id = (int)o["KuryeId"] });
+
+        public static void KuryeKaydet(Kurye k) =>
+            Yaz(k.Id == 0
+                ? "INSERT dbo.Kuryeler (SubeId, AdSoyad, SicilNo) VALUES (@sube, @ad, @sicil)"
+                : "UPDATE dbo.Kuryeler SET SubeId=@sube, AdSoyad=@ad, SicilNo=@sicil WHERE KuryeId=@id",
+                P("@id", SqlDbType.Int, k.Id), P("@sube", SqlDbType.Int, k.SubeId),
+                P("@ad", SqlDbType.NVarChar, k.AdSoyad, 100), P("@sicil", SqlDbType.VarChar, k.SicilNo, 12));
+
+        public static void KuryeSil(Kurye k) =>
+            Yaz("DELETE dbo.Kuryeler WHERE KuryeId=@id", P("@id", SqlDbType.Int, k.Id));
+
         // IZ + yıl + ay + dört haneli sıra. Kilit, iki görevlinin aynı numarayı almasını önler.
-        private static string YeniTakipNo(SqlConnection baglanti, SqlTransaction islem, DateTime zaman)
+        private static string YeniTakipNo(KayitOturumu oturum, DateTime zaman)
         {
             string onEk = "IZ" + (zaman.Year % 100).ToString("00") + zaman.Month.ToString("00");
-            string son = Calistir(baglanti, islem, @"SELECT MAX(TakipNo) FROM dbo.Gonderiler WITH (UPDLOCK, HOLDLOCK)
+            string son = oturum.Calistir(@"SELECT MAX(TakipNo) FROM dbo.Gonderiler WITH (UPDLOCK, HOLDLOCK)
 WHERE TakipNo LIKE @onEk + '[0-9][0-9][0-9][0-9]'", P("@onEk", SqlDbType.VarChar, onEk, 6)) as string;
             int sira = son == null ? 1 : int.Parse(son.Substring(6)) + 1;
             if (sira > 9999)
