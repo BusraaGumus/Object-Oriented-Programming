@@ -20,7 +20,7 @@ namespace IzKargo.Models
         {
             if (string.IsNullOrWhiteSpace(ad))
                 throw new ArgumentException("Müşteri adı boş bırakılamaz.");
-            if (telefon == null || !Regex.IsMatch(telefon, @"\A05[0-9]{9}\z"))
+            if (!TelefonUygun(telefon))
                 throw new ArgumentException("Telefon 05 ile başlamalı ve 11 rakamdan oluşmalıdır.");
 
             Ad = ad.Trim();
@@ -28,6 +28,9 @@ namespace IzKargo.Models
             Adres = string.IsNullOrWhiteSpace(adres) ? null : adres.Trim();
             Eposta = string.IsNullOrWhiteSpace(eposta) ? null : eposta.Trim();
         }
+
+        public static bool TelefonUygun(string telefon) =>
+            telefon != null && Regex.IsMatch(telefon, @"\A05[0-9]{9}\z");
 
         // Açılır listelerde görünen metin
         public override string ToString() => Ad + " (" + Telefon + ")";

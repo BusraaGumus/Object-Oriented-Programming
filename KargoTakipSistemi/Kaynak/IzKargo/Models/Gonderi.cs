@@ -110,11 +110,27 @@ namespace IzKargo.Models
             }
         }
 
-        protected void AgirlikSiniri(decimal enAz, decimal enCok)
+        // Türün ağırlık sınırı aşılmışsa açıklaması, uygunsa null. Kurucu ve kabul formu aynı kuralı kullanır.
+        public static string AgirlikHatasi(string tur, decimal kg)
         {
-            if (Agirlik < new Agirlik(enAz) || Agirlik > new Agirlik(enCok))
-                throw new ArgumentException(Tur + " ağırlığı " + enAz.ToString("0.###") + " ile "
-                    + enCok.ToString("0.###") + " kg arasında olmalıdır.");
+            decimal enAz, enCok;
+            switch (tur)
+            {
+                case Zarf.Ad: enAz = 0.001m; enCok = 0.5m; break;
+                case Paket.Ad: enAz = 0.1m; enCok = 30m; break;
+                case Koli.Ad: enAz = 0.1m; enCok = 50m; break;
+                default: return null;
+            }
+            var agirlik = new Agirlik(kg);
+            return agirlik < new Agirlik(enAz) || agirlik > new Agirlik(enCok)
+                ? tur + " ağırlığı " + enAz.ToString("0.###") + " ile " + enCok.ToString("0.###") + " kg arasında olmalıdır."
+                : null;
+        }
+
+        protected void AgirlikSiniri()
+        {
+            string hata = AgirlikHatasi(Tur, AgirlikKg);
+            if (hata != null) throw new ArgumentException(hata);
         }
 
         protected void OlcuSiniri(decimal enCokEn, decimal enCokBoy, decimal enCokYukseklik)

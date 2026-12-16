@@ -21,6 +21,8 @@ namespace IzKargo.Forms
         public static readonly Color Soluk = Color.FromArgb(104, 112, 108);
         public static readonly Color Uyari = Color.FromArgb(178, 52, 30);
         public static readonly Color Secim = Color.FromArgb(253, 237, 224);
+        public static readonly Color Bekleyen = Color.FromArgb(255, 243, 201);
+        public static readonly Color BekleyenSecim = Color.FromArgb(250, 222, 148);
 
         public const string Dar = "Bahnschrift", Govde = "Segoe UI", Kalin = "Segoe UI Semibold", Sabit = "Consolas";
 

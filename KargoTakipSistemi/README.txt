@@ -1,6 +1,6 @@
 ﻿İZ KARGO
 Kargo Takip Sistemi — Proje 14
-Nesne Yönelimli Programlama • Dördüncü hafta
+Nesne Yönelimli Programlama • Beşinci hafta
 İkbal Büşra Gümüş / 363425031
 
 HIZLI BAŞLANGIÇ
@@ -10,13 +10,21 @@ Derlemeden denemek için Calistir\IzKargo.exe dosyasını açabilirsiniz.
 
 EKRANLAR
 Genel bakış     Rota üzerinde durum sayıları, bekleyen işler ve tür dağılımı.
-Gönderiler      Durum süzgeci, arama, toplam ağırlık ve ücret, seçili irsaliye.
+Takip sorgu     Takip numarasıyla gönderi bilgisi ve durum geçmişi.
+Gönderiler      Durum ve kabul tarihi süzgeci, arama, toplamlar, seçili irsaliye.
+                Teslim edilmeyen gönderilerin satırı sarıya boyanır.
 Gönderi detayı  İrsaliye, takip geçmişi, sıradaki durum adımı, etiket kopyalama.
 Durum yönetimi  Üç şeritli pano. Kart seçilip yola çıkarılır veya teslim edilir.
 Yeni gönderi    Türe göre sınırları ve canlı irsaliye önizlemesini gösterir.
 Müşteriler      Ekleme, düzenleme, silme, arama ve kişinin gönderileri.
 Şubeler         Şube ve kurye ekleme, düzenleme, silme ve arama.
-Kısayollar      Ctrl+N yeni gönderi, Ctrl+F takip no kutusu, F5 yenile.
+Raporlar        Seçilen günde şube bazlı gönderi sayısı ve gelir. Gelir, gönderiyi
+                kabul eden şubeye yazılır.
+Kısayollar      Ctrl+N yeni gönderi, Ctrl+F takip sorgu, F5 yenile.
+
+DOĞRULAMA
+Kabul formu, türün ağırlık sınırı aşılınca alanı kırmızıya boyar. Müşteri formu
+telefonun 05XXXXXXXXX biçiminde olup olmadığını yazarken gösterir.
 
 DURUM AKIŞI
 Hazırlanıyor, Yolda, Teslim Edildi sırasıyla ilerler. Yola çıkarırken varış

@@ -29,7 +29,7 @@ namespace IzKargo.Forms
             rota.BackColor = Tema.Beyaz;
             rota.Margin = new Padding(0, 8, 0, 18);
 
-            var rapor = new Dugme("Proje raporu", 120, Stil.Cizgi, RaporAc) { Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+            var rapor = new Dugme("Proje belgesi", 120, Stil.Cizgi, RaporAc) { Anchor = AnchorStyles.Right, Margin = Padding.Empty };
             var baslik = Izgara(new[] { 0, 120 }, new[] { 0 }, (Baslik("Operasyon masası", bilgi), 0, 0), (rapor, 1, 0));
 
             var sol = Izgara(new[] { 0 }, new[] { 30, 0 },

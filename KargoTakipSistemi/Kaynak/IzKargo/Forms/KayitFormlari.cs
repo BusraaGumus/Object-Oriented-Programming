@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Drawing;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
@@ -11,6 +12,9 @@ namespace IzKargo.Forms
     [System.ComponentModel.DesignerCategory("Code")]
     public abstract class KayitFormu : TemelForm
     {
+        // Düğmelerin yanında, yazarken gösterilen biçim uyarısı
+        protected readonly Label Uyari = new Label { AutoSize = true, MaximumSize = new Size(226, 0), Margin = new Padding(8, 10, 0, 0) };
+
         protected KayitFormu(string baslik, params (string Etiket, Control Kutu)[] alanlar)
             : base(baslik, 500, alanlar.Length * 42 + 132)
         {
@@ -32,7 +36,7 @@ namespace IzKargo.Forms
 
             var kaydet = new Dugme("Kaydet", 110, Stil.Ana, () => { if (Dene(Kaydet)) DialogResult = DialogResult.OK; });
             var vazgec = new Dugme("Vazgeç", 90, Stil.Cizgi, () => DialogResult = DialogResult.Cancel);
-            var alt = Serit(kaydet, vazgec);
+            var alt = Serit(kaydet, vazgec, Uyari);
             alt.Margin = new Padding(0, 10, 0, 0);
             sayfa.Controls.Add(alt, 0, alanlar.Length + 1);
             sayfa.SetColumnSpan(alt, 2);
@@ -69,6 +73,21 @@ namespace IzKargo.Forms
             this.adres = adres;
             this.eposta = eposta;
             telefon.KeyPress += (s, e) => e.Handled = !char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar);
+            telefon.TextChanged += (s, e) => TelefonuDenetle();
+            TelefonuDenetle();
+        }
+
+        private void TelefonuDenetle()
+        {
+            string no = telefon.Text.Trim();
+            string hata = no.Length == 0 ? null
+                : no.Any(c => !char.IsDigit(c)) ? "Telefon yalnızca rakam içermelidir."
+                : !no.StartsWith("05") && !"05".StartsWith(no) ? "Telefon 05 ile başlamalıdır."
+                : no.Length < 11 ? (11 - no.Length) + " rakam daha girin."
+                : null;
+            bool uygun = Musteri.TelefonUygun(no);
+            Uyari.Text = hata ?? (uygun ? "Telefon biçimi uygun." : "Telefon: 05XXXXXXXXX (11 rakam)");
+            Uyari.ForeColor = hata != null ? Tema.Uyari : uygun ? Tema.Deniz : Tema.Soluk;
         }
 
         protected override void Kaydet()

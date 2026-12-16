@@ -22,7 +22,7 @@ namespace IzKargo.Models
                 throw new ArgumentException("Koli için en, boy ve yükseklik girilmelidir.");
             if (en < 10 || boy < 10 || yukseklik < 10)
                 throw new ArgumentException("Kolinin her kenarı en az 10 cm olmalıdır.");
-            AgirlikSiniri(0.1m, 50m);
+            AgirlikSiniri();
             OlcuSiniri(150m, 150m, 150m);
         }
 

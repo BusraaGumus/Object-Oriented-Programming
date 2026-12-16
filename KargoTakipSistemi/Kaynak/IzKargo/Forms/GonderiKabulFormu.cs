@@ -119,8 +119,13 @@ namespace IzKargo.Forms
         private void Onizle()
         {
             string tur = SecilenTur;
-            sinir.Text = tur == Zarf.Ad ? Zarf.Sinirlar : tur == Paket.Ad ? Paket.Sinirlar
+            // Ağırlık sınırı, diğer alanlar boşken de hemen uyarılır.
+            string asim = agirlik.Value > 0 ? Gonderi.AgirlikHatasi(tur, agirlik.Value) : null;
+            sinir.Text = asim != null ? "Ağırlık sınırı aşıldı. " + asim
+                : tur == Zarf.Ad ? Zarf.Sinirlar : tur == Paket.Ad ? Paket.Sinirlar
                 : tur == Koli.Ad ? Koli.Sinirlar : "Sınırları görmek için tür seçin.";
+            sinir.ForeColor = asim != null ? Tema.Uyari : Tema.Soluk;
+            agirlik.BackColor = asim != null ? Color.FromArgb(252, 224, 216) : SystemColors.Window;
 
             var cikisSubesi = cikis.SelectedItem as Sube;
             var varisSubesi = varis.SelectedItem as Sube;

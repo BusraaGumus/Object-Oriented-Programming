@@ -21,7 +21,7 @@ namespace IzKargo.Models
             decimal en, decimal boy, decimal yukseklik)
             : base(gonderici, alici, cikis, varis, agirlikKg, teslimAdresi, en, boy, yukseklik)
         {
-            AgirlikSiniri(0.001m, 0.5m);
+            AgirlikSiniri();
             OlcuSiniri(35m, 35m, 3m);
         }
 

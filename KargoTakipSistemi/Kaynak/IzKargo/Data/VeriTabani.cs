@@ -126,11 +126,18 @@ VALUES (@ad, @telefon, @adres, @eposta); SELECT CAST(SCOPE_IDENTITY() AS int);",
         // ---- Gönderiler ----
 
         // Sınırlar konmadan önce kaydedilmiş uygunsuz bir gönderi listeyi durdurmaz, numarası okunamayan'a yazılır.
-        public static List<Gonderi> GonderileriGetir(List<string> okunamayan)
+        public static List<Gonderi> GonderileriGetir(List<string> okunamayan) =>
+            GonderiOku("ORDER BY KabulZamani DESC, GonderiId DESC", okunamayan);
+
+        // Takip numarasıyla tek gönderi. Yoksa null döner.
+        public static Gonderi GonderiBul(string takipNo, List<string> okunamayan) =>
+            GonderiOku("WHERE TakipNo=@no", okunamayan, P("@no", SqlDbType.VarChar, takipNo, 20)).FirstOrDefault();
+
+        private static List<Gonderi> GonderiOku(string kosul, List<string> okunamayan, params SqlParameter[] parametreler)
         {
             var musteriler = MusterileriGetir().ToDictionary(m => m.Id);
             var subeler = SubeleriGetir().ToDictionary(s => s.Id);
-            var gonderiler = Oku("SELECT * FROM dbo.vw_GonderiDurumlari ORDER BY KabulZamani DESC, GonderiId DESC", o =>
+            var gonderiler = Oku("SELECT * FROM dbo.vw_GonderiDurumlari " + kosul, o =>
             {
                 try
                 {
@@ -152,7 +159,7 @@ VALUES (@ad, @telefon, @adres, @eposta); SELECT CAST(SCOPE_IDENTITY() AS int);",
                     okunamayan.Add((string)o["TakipNo"]);
                     return null;
                 }
-            });
+            }, parametreler);
             gonderiler.RemoveAll(g => g == null);
             return gonderiler;
         }
@@ -189,6 +196,21 @@ SELECT CAST(SCOPE_IDENTITY() AS int);",
                 g.KayitliUcret = ucret;
             }
         }
+
+        // ---- Raporlar ----
+
+        // Seçilen günde her şubenin kabul ettiği gönderi ve geliri. Kaydı olmayan şube sıfırla görünür.
+        public static List<SubeRaporu> SubeGunRaporu(DateTime gun) => Oku(@"SELECT s.SubeId, s.Kod, s.SubeAdi,
+    COUNT(g.GonderiId) AS Adet, ISNULL(SUM(g.Ucret), 0) AS Gelir
+FROM dbo.Subeler s
+LEFT JOIN dbo.Gonderiler g ON g.CikisSubeId=s.SubeId AND g.KabulZamani>=@gun AND g.KabulZamani<@ertesi
+GROUP BY s.SubeId, s.Kod, s.SubeAdi
+ORDER BY Gelir DESC, s.SubeAdi",
+            o => new SubeRaporu((int)o["SubeId"], (string)o["Kod"], (string)o["SubeAdi"], (int)o["Adet"], new Ucret((decimal)o["Gelir"])),
+            P("@gun", SqlDbType.DateTime2, gun.Date), P("@ertesi", SqlDbType.DateTime2, gun.Date.AddDays(1)));
+
+        public static DateTime? SonGonderiGunu() =>
+            Oku("SELECT MAX(KabulZamani) FROM dbo.Gonderiler", o => o[0] as DateTime?).FirstOrDefault()?.Date;
 
         // ---- Takip ----
 

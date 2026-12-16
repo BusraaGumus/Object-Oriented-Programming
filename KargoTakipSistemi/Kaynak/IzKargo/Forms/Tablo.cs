@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -63,7 +64,7 @@ namespace IzKargo.Forms
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
             var t = (DataGridView)gonderen;
             string ad = t.Columns[e.ColumnIndex].Name;
-            if (ad != "Durum" && ad != "Basharf") return;
+            if (ad != "Durum" && ad != "Basharf" && ad != "Pay") return;
 
             e.Paint(e.CellBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border | DataGridViewPaintParts.SelectionBackground);
             var g = e.Graphics;
@@ -74,7 +75,14 @@ namespace IzKargo.Forms
             g.ScaleTransform(d, d);
             float boy = e.CellBounds.Height / d;
             string deger = e.Value as string ?? "";
-            if (ad == "Durum") Cizim.DurumHapi(g, deger, 4, (boy - 22) / 2);
+            if (ad == "Pay")
+            {
+                float en = e.CellBounds.Width / d - 24, oran = (float)(e.Value as decimal? ?? 0);
+                using (var zemin = new SolidBrush(Tema.Kagit)) g.FillRectangle(zemin, 8, boy / 2 - 5, en - 34, 10);
+                using (var dolu = new SolidBrush(Tema.Turuncu)) g.FillRectangle(dolu, 8, boy / 2 - 5, (en - 34) * oran, 10);
+                Cizim.Yazi(g, "%" + Math.Round(oran * 100), Tema.Govde, 12, Tema.Soluk, new RectangleF(en - 20, boy / 2 - 9, 40, 18), StringAlignment.Far);
+            }
+            else if (ad == "Durum") Cizim.DurumHapi(g, deger, 4, (boy - 22) / 2);
             else
             {
                 using (var firca = new SolidBrush(Tema.Gece)) g.FillEllipse(firca, 8, (boy - 30) / 2, 30, 30);
@@ -83,6 +91,14 @@ namespace IzKargo.Forms
             g.Restore(onceki);
             e.Handled = true;
         }
+
+        // Teslim edilmemiş gönderilerin satırı sarıya boyanır.
+        public static void BekleyenleriRenklendir(DataGridView t) => t.CellFormatting += (s, e) =>
+        {
+            if (e.RowIndex < 0 || !(t.Rows[e.RowIndex].DataBoundItem is GonderiSatiri satir) || satir.Gonderi.TeslimEdildiMi) return;
+            e.CellStyle.BackColor = Tema.Bekleyen;
+            e.CellStyle.SelectionBackColor = Tema.BekleyenSecim;
+        };
 
         public static string Basharfler(string ad) =>
             new string(ad.Split(' ').Where(p => p.Length > 0).Take(2).Select(p => char.ToUpper(p[0])).ToArray());

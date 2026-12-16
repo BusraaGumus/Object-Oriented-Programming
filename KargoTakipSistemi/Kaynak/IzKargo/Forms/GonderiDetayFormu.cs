@@ -24,8 +24,16 @@ namespace IzKargo.Forms
             g = gonderi;
             var kopyala = new Dugme("Etiketi kopyala", 160, Stil.Cizgi, () =>
             {
-                Clipboard.SetText(g.EtiketMetni());
-                bilgi.Text = "Etiket metni panoya kopyalandı.";
+                // Pano başka bir programca tutuluyorsa kopyalama başarısız olabilir.
+                try
+                {
+                    Clipboard.SetText(g.EtiketMetni());
+                    bilgi.Text = "Etiket metni panoya kopyalandı.";
+                }
+                catch (System.Runtime.InteropServices.ExternalException)
+                {
+                    bilgi.Text = "Pano şu an meşgul. Yeniden deneyin.";
+                }
             }, Simge.Kopya);
             var kapat = new Dugme("Kapat", 100, Stil.Cizgi, Close);
             CancelButton = kapat;
