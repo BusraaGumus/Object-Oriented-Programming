@@ -32,6 +32,7 @@ namespace IzKargo.Forms
         protected abstract void Ciz(Graphics g, float en, float boy);
     }
 
+    // Düğme görünümleri
     internal enum Stil { Ana, Koyu, Cizgi, Tehlike, Sekme, Cip }
 
     // Uygulamanın bütün düğmeleri

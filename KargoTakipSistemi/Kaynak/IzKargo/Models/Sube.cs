@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace IzKargo.Models
 {
+    // Gönderinin kabul edildiği veya teslim edildiği şube.
     public class Sube
     {
         public int Id { get; set; }

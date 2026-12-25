@@ -1,5 +1,4 @@
-using System;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -11,6 +10,14 @@ namespace IzKargo.Forms
     {
         private readonly ToolTip ipucu = new ToolTip();
         private TemelForm sayfa;
+
+        internal bool OturumuKapatti { get; private set; }
+
+        private void OturumuKapat()
+        {
+            OturumuKapatti = true;
+            Close();
+        }
 
         public AnaForm()
         {

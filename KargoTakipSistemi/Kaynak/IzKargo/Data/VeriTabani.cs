@@ -154,9 +154,9 @@ VALUES (@ad, @telefon, @adres, @eposta); SELECT CAST(SCOPE_IDENTITY() AS int);",
                     g.KayitliUcret = new Ucret((decimal)o["Ucret"]);
                     return g;
                 }
-                catch (ArgumentException)
+                catch (ArgumentException hata)
                 {
-                    okunamayan.Add((string)o["TakipNo"]);
+                    okunamayan.Add(o["TakipNo"] + " (" + o["AgirlikKg"] + " kg) — " + hata.Message);
                     return null;
                 }
             }, parametreler);

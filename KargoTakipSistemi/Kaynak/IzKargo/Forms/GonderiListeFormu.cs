@@ -41,8 +41,8 @@ namespace IzKargo.Forms
     internal sealed class GonderiListeFormu : TemelForm
     {
         private readonly DataGridView tablo = Tablo.Olustur(("TakipNo", "Takip no", 106, null), ("Gonderici", "Gönderici", -100, null),
-            ("Alici", "Alıcı", -100, null), ("Kodlar", "Rota", 96, null), ("Tur", "Tür", 58, null),
-            ("Agirlik", "Kg", 46, "0.###"), ("Ucret", "Ücret", 68, "N2"), ("KabulZamani", "Kabul", 56, "dd.MM"), ("Durum", "Durum", 122, null));
+            ("Alici", "Alıcı", -100, null), ("Kodlar", "Rota", 100, null), ("Tur", "Tür", 52, null),
+            ("Agirlik", "Kg", 52, "0.###"), ("Ucret", "Ücret", 66, "N2"), ("KabulZamani", "Kabul", 58, "dd.MM"), ("Durum", "Durum", 116, null));
         private readonly DateTimePicker ilk = TarihKutusu("Başlangıç tarihi"), son = TarihKutusu("Bitiş tarihi");
         private bool tarihlerHazir;
         private readonly TextBox txtArama = Kutu(60);

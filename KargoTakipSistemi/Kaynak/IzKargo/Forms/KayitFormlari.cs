@@ -8,6 +8,26 @@ using IzKargo.Models;
 
 namespace IzKargo.Forms
 {
+    // Silmeden önce onay ister. Varsayılan düğme Vazgeç'tir.
+    internal sealed class SilmeFormu : TemelForm
+    {
+        public SilmeFormu(string baslik, string soru) : base(baslik, 464, 236)
+        {
+            var iptal = new Dugme("Vazgeç", 112, Stil.Cizgi, () => DialogResult = DialogResult.Cancel);
+            var sil = new Dugme("Sil", 92, Stil.Tehlike, () => DialogResult = DialogResult.Yes);
+            var eylemler = Serit(iptal, sil);
+            var kayit = Yazi(soru, 11, Tema.Govde, Tema.Murekkep);
+            kayit.AutoEllipsis = false;
+            var panel = Izgara(new[] { 0 }, new[] { 46, 0, 44 },
+                (Yazi(baslik, 17, Tema.Dar, Tema.Uyari), 0, 0), (kayit, 0, 1), (eylemler, 0, 2));
+            panel.Padding = new Padding(22, 12, 22, 14);
+            Controls.Add(panel);
+            AcceptButton = CancelButton = iptal;
+            Shown += (s, e) => iptal.Focus();
+            ResumeLayout(true);
+        }
+    }
+
     // Ekleme ve düzenleme pencerelerinin ortak iskeleti
     [System.ComponentModel.DesignerCategory("Code")]
     public abstract class KayitFormu : TemelForm

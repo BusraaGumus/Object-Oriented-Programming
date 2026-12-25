@@ -2,6 +2,7 @@ using System;
 
 namespace IzKargo.Models
 {
+    // Bir şubeye bağlı dağıtım görevlisi. Gönderi, varış şubesinin kuryesiyle yola çıkar.
     public sealed class Kurye
     {
         public int Id { get; set; }

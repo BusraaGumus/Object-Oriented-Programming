@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -40,6 +39,7 @@ namespace IzKargo.Forms
             durum == Gonderi.Hazirlaniyor ? Turuncu : durum == Gonderi.Yolda ? Deniz : Gece;
     }
 
+    // Cizim.Ikon ile çizilen simgeler
     internal enum Simge { Yok, Zarf, Paket, Koli, Musteri, Sube, Kurye, Arti, Ok, Onay, Kopya }
 
     // Elle çizilen ikonlar ve ortak çizim yardımcıları. Koordinatlar 96 DPI birimindedir.

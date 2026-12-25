@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 
 namespace IzKargo.Forms
@@ -38,9 +38,11 @@ namespace IzKargo.Forms
             var yeni = new Dugme("Yeni gönderi", 136, Stil.Ana, YeniGonderiAc, Simge.Arti) { Anchor = AnchorStyles.Right, Margin = Padding.Empty };
             ipucu.SetToolTip(yeni, "Ctrl+N");
 
-            var ust = TemelForm.Izgara(new[] { 172, 0, 136 }, new[] { 0 },
+            var cikis = new Dugme("Çıkış", 64, Stil.Sekme, OturumuKapat) { Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+            ipucu.SetToolTip(cikis, "Oturumu kapat");
+            var ust = TemelForm.Izgara(new[] { 172, 0, 136, 68 }, new[] { 0 },
                 (new Marka { Dock = DockStyle.Fill, AccessibleName = "İz Kargo" }, 0, 0),
-                (menu, 1, 0), (yeni, 2, 0));
+                (menu, 1, 0), (yeni, 2, 0), (cikis, 3, 0));
             ust.Dock = DockStyle.Top;
             ust.Height = 64;
             ust.BackColor = Tema.Gece;

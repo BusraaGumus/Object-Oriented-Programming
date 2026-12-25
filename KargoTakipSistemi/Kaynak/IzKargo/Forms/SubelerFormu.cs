@@ -24,7 +24,8 @@ namespace IzKargo.Forms
         private readonly Label bilgi = Yazi("");
         private readonly Label ad = Yazi("", 22, Tema.Dar, Tema.Gece);
         private readonly Label adres = Yazi("", 10.5f);
-        private readonly Label ozet = Yazi("", 10.5f, Tema.Kalin, Tema.Petrol);
+        private readonly HareketOzeti ozet = new HareketOzeti();
+        private readonly RotaOzeti rotalar = new RotaOzeti();
         private readonly Dugme duzenle, sil, kuryeEkle, kuryeDuzenle, kuryeSil;
         private List<Sube> subeler = new List<Sube>();
         private List<Kurye> kuryeler = new List<Kurye>();
@@ -56,9 +57,9 @@ namespace IzKargo.Forms
             kuryeDuzenle = new Dugme("Düzenle", 100, Stil.Cizgi, () => { if (SeciliKurye != null) KuryeDuzenle(SeciliKurye); });
             kuryeSil = new Dugme("Sil", 80, Stil.Tehlike, KuryeSil);
 
-            var sag = Izgara(new[] { 0 }, new[] { 44, 26, 28, 48, 36, 0, 48 },
+            var sag = Izgara(new[] { 0 }, new[] { 44, 26, 72, 48, 36, 148, 48, 0 },
                 (ad, 0, 0), (adres, 0, 1), (ozet, 0, 2), (Serit(duzenle, sil), 0, 3),
-                (Yazi("Kuryeler", 14, Tema.Dar, Tema.Gece), 0, 4), (kuryeTablosu, 0, 5), (Serit(kuryeEkle, kuryeDuzenle, kuryeSil), 0, 6));
+                (Yazi("Kuryeler", 14, Tema.Dar, Tema.Gece), 0, 4), (kuryeTablosu, 0, 5), (Serit(kuryeEkle, kuryeDuzenle, kuryeSil), 0, 6), (rotalar, 0, 7));
             sag.BackColor = Tema.Beyaz;
             sag.Padding = new Padding(24, 18, 24, 12);
             sag.Margin = new Padding(24, 0, 0, 0);
@@ -110,8 +111,12 @@ namespace IzKargo.Forms
                 .Select(k => new KuryeSatiri(k, gonderiler.Count(g => g.KuryeId == k.Id && !g.TeslimEdildiMi))).ToList();
             ad.Text = s == null ? "Şube seçin" : s.Kod + "  " + s.SubeAdi;
             adres.Text = s == null ? "" : s.Adres + ", " + s.Ilce + " / " + s.Il;
-            ozet.Text = s == null ? "" : gonderiler.Count(g => g.Cikis.Id == s.Id) + " çıkış   •   "
-                + gonderiler.Count(g => g.Varis.Id == s.Id) + " varış   •   " + kendi.Count + " kurye";
+            var ilgili = gonderiler.Where(g => s != null && (g.Cikis.Id == s.Id || g.Varis.Id == s.Id)).ToList();
+            ozet.Visible = s != null;
+            ozet.Goster(("Çıkış", ilgili.Count(g => g.Cikis.Id == s.Id).ToString()),
+                ("Varış", ilgili.Count(g => g.Varis.Id == s.Id).ToString()),
+                ("Kurye", kendi.Count.ToString()), ("Teslim bekleyen", ilgili.Count(g => !g.TeslimEdildiMi).ToString()));
+            rotalar.Goster(ilgili);
             kuryeTablosu.DataSource = kendi;
             kuryeDuzenle.Enabled = kuryeSil.Enabled = kendi.Count > 0;
         }

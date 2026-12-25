@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -33,6 +33,7 @@ namespace IzKargo.Forms
         private readonly Label adet = Yazi("", 30, Tema.Dar, Tema.Gece);
         private readonly Label gelir = Yazi("", 30, Tema.Dar, Tema.Deniz);
         private readonly Label one = Yazi("", 30, Tema.Dar, Tema.Turuncu);
+        private readonly HareketOzeti turOzeti = new HareketOzeti();
         private readonly Label detayBaslik = Yazi("", 13, Tema.Dar, Tema.Gece);
         private readonly DataGridView subeler = Tablo.Olustur(("Kod", "Kod", 70, null), ("SubeAdi", "Şube", -100, null),
             ("Adet", "Gönderi", 90, "0"), ("Gelir", "Gelir (TL)", 120, "N2"), ("Pay", "Gelir payı", -100, null));
@@ -60,8 +61,8 @@ namespace IzKargo.Forms
             var sol = Izgara(new[] { 0 }, new[] { 28, 0, 24 }, (Yazi("Şubelere göre", 13, Tema.Dar, Tema.Gece), 0, 0), (subeler, 0, 1),
                 (Yazi("Gelir, gönderiyi kabul eden şubeye yazılır.", 9), 0, 2));
             sol.Margin = new Padding(0, 0, 20, 0);
-            var sag = Izgara(new[] { 0 }, new[] { 28, 0, 24 }, (detayBaslik, 0, 0), (gonderiler, 0, 1),
-                (Yazi("Renkli satır: henüz teslim edilmedi.", 9), 0, 2));
+            var sag = Izgara(new[] { 0 }, new[] { 28, 0, 56, 24 }, (detayBaslik, 0, 0), (gonderiler, 0, 1), (turOzeti, 0, 2),
+                (Yazi("Renkli satır: henüz teslim edilmedi.", 9), 0, 3));
 
             var sayfa = Izgara(new[] { 0 }, new[] { 66, 48, 100, 0 }, (Baslik("Şube raporu", bilgi), 0, 0), (secim, 0, 1), (sayilar, 0, 2),
                 (Izgara(new[] { -1, -1 }, new[] { 0 }, (sol, 0, 0), (sag, 1, 0)), 0, 3));
@@ -97,6 +98,8 @@ namespace IzKargo.Forms
                 int sayi = rapor.Sum(r => r.Adet);
                 adet.Text = sayi.ToString();
                 gelir.Text = toplam.ToString();
+                int eksik = sayi - gununGonderileri.Count;
+                decimal fark = toplam.Tutar - gununGonderileri.Sum(g => g.Ucret.Tutar);
                 one.Text = sayi == 0 ? "–" : rapor[0].SubeAdi;
 
                 int secili = Secili?.SubeId ?? 0;
@@ -108,6 +111,12 @@ namespace IzKargo.Forms
                 // Gün adı burada yazılır; tarih kutusu Windows diline göre başka dilde gösterebilir.
                 bilgi.Text = veri.gun.ToString("d MMMM yyyy, dddd", new System.Globalization.CultureInfo("tr-TR"))
                     + (sayi == 0 ? "   •   bu günde kabul edilen gönderi yok" : "   •   kabul tarihine göre toplamlar");
+                if (eksik > 0)
+                {
+                    bilgi.ForeColor = Tema.Uyari;
+                    bilgi.Text = veri.gun.ToString("dd.MM.yyyy") + "  •  Toplama dahil, detayda açılamayan "
+                        + eksik + " kayıt (" + fark.ToString("N2") + " TL). Gönderiler ekranını kontrol edin.";
+                }
             });
         }
 
@@ -115,7 +124,9 @@ namespace IzKargo.Forms
         {
             var r = Secili;
             detayBaslik.Text = r == null ? "Günün gönderileri" : r.SubeAdi + " şubesinin o günkü gönderileri";
-            gonderiler.DataSource = gununGonderileri.Where(g => r != null && g.Cikis.Id == r.SubeId)
+            var secilen = gununGonderileri.Where(g => r != null && g.Cikis.Id == r.SubeId).ToList();
+            turOzeti.Goster(Gonderi.Turler.Select(tur => (tur, secilen.Count(g => g.Tur == tur).ToString())).ToArray());
+            gonderiler.DataSource = secilen
                 .Select(g => new GonderiSatiri(g)).ToList();
             gonderiler.ClearSelection();
         }

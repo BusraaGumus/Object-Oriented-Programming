@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace IzKargo.Models
 {
+    // Gönderici veya alıcı. Kısa kurucu yalnızca ad ve telefon, uzun kurucu adres ve e-posta da alır.
     public class Musteri
     {
         public int Id { get; set; }

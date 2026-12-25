@@ -1,6 +1,6 @@
 ﻿İZ KARGO
 Kargo Takip Sistemi — Proje 14
-Nesne Yönelimli Programlama • Beşinci hafta
+Nesne Yönelimli Programlama • Altıncı hafta, final teslimi
 İkbal Büşra Gümüş / 363425031
 
 HIZLI BAŞLANGIÇ
@@ -9,6 +9,10 @@ F5'e basın. Pencere SQL bağlantısı olmadan da açılır, listeler boş kalı
 Derlemeden denemek için Calistir\IzKargo.exe dosyasını açabilirsiniz.
 
 EKRANLAR
+Giriş           Görevli veya müşteri seçilir. Görevli kullanıcı adı admin. Sağ
+                üstteki Çıkış düğmesi oturumu kapatır.
+Kargomu takip et Müşteri takip numarasını ve gönderici ya da alıcı telefonunun
+                son 4 hanesini girer, telefonuyla okutacağı QR kodu alır.
 Genel bakış     Rota üzerinde durum sayıları, bekleyen işler ve tür dağılımı.
 Takip sorgu     Takip numarasıyla gönderi bilgisi ve durum geçmişi.
 Gönderiler      Durum ve kabul tarihi süzgeci, arama, toplamlar, seçili irsaliye.
@@ -21,6 +25,15 @@ Müşteriler      Ekleme, düzenleme, silme, arama ve kişinin gönderileri.
 Raporlar        Seçilen günde şube bazlı gönderi sayısı ve gelir. Gelir, gönderiyi
                 kabul eden şubeye yazılır.
 Kısayollar      Ctrl+N yeni gönderi, Ctrl+F takip sorgu, F5 yenile.
+
+MOBİL TAKİP SAYFASI
+QR kod, uygulamanın içinde çalışan yerel siteyi açar (port 8642). Telefon aynı
+ağda, uygulama açık olmalıdır. İlk kullanımda Windows Güvenlik Duvarı izin ister.
+Bağlantı tek gönderiye özeldir ve 24 saat geçerlidir. Windows bir sanal makinede
+çalışıyorsa makinenin ağı köprü (bridged) kipinde olmalıdır.
+İz Asistan kural tabanlıdır: soruyu anahtar sözcüklerden tanır, teslim tahminini
+geçmiş teslimatların ortanca süresinden hesaplar. İnternet kullanmaz.
+Kod Kaynak\IzKargo\Mobil klasöründedir.
 
 DOĞRULAMA
 Kabul formu, türün ağırlık sınırı aşılınca alanı kırmızıya boyar. Müşteri formu
@@ -65,6 +78,21 @@ aşağıdaki sırayla çalıştırın.
    olmalıdır. İkinci sonuç IZ26120001 hareketlerini, üçüncüsü günlük
    şube toplamlarını gösterir. Bu kontrol başlangıç verisi içindir.
 
+4. 04_SentetikVeriler.sql
+   Kurgusal operasyon ağını ekler: toplam 14 şube, 32 kurye, 202 müşteri ve
+   732 gönderi. Bir kez eklenir; 03 kontrolünden sonra çalıştırın.
+
+HIZLI KURULUM
+1, 2 ve 4 numaralı betikleri SSMS kullanmadan çalıştırmak için proje kökünde:
+powershell -ExecutionPolicy Bypass -File SQL\Kur.ps1
+
+VERİTABANI YEDEĞİ
+SQL\IzKargoDB.bak 14 şube, 202 müşteri, 32 kurye, 732 gönderi ve 2153 hareket
+içerir. IzKargoDB yokken geri yüklemek için proje kökünde:
+powershell -ExecutionPolicy Bypass -File SQL\Kur.ps1 -Yedek
+Var olan veritabanının üzerine yazılmaz. Yedek SQL Server 2025 (sürüm 17) ile
+alındı; daha eski sürümlerde yukarıdaki hızlı kurulumu kullanın.
+
 Gönderi türleri Zarf, Paket ve Koli'dir. Örnek ücretler sırasıyla 65 TL,
 45 TL/kg ve 25 TL/desi olarak seçilmiştir. Ödev planı koli için
 (en × boy × yükseklik) / 3000 formülünü belirtir. Ölçüler santimetredir.
@@ -85,10 +113,12 @@ sınıfla yapılır; onaylanmayan işlem geri alınır ve her kapanış, exe ile
 klasördeki islem.log dosyasına yazılır.
 
 BELGELER
-IzKargo-Hafta1.pdf      Roller, süreç, sınıf modeli, ER, veri ve doğrulama
+IzKargo-Rapor.pdf       Final raporu: diyagramlar, OOP tablosu, ekranlar, 20 test
+IzKargo_Demo.mp4        Uygulamanın çalışmasını anlatan sessiz ekran kaydı
+IzKargo-Hafta1.pdf      Birinci hafta teslimi
 SinifDiyagrami.pdf      Sınıf diyagramı
 ER-Diyagrami.pdf        Tablolar, anahtarlar ve çokluklar
 *.drawio                diagrams.net ile düzenlenebilen kaynaklar
 Baslangic.jpg           Birinci haftadaki ilk Windows Forms önizlemesi
 
-Birinci hafta teslimi, ödev planının 1, 16 ve 17. sayfalarına göre düzenlendi.
+Mobil sayfanın ağ adresi gerekirse App.config içindeki MobilAdres ile seçilir.

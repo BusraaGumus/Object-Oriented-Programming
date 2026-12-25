@@ -1,7 +1,6 @@
-using System;
+﻿using System;
 using System.Data.SqlClient;
 using System.Drawing;
-using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -132,8 +131,11 @@ namespace IzKargo.Forms
             }
         }
 
-        protected bool Onayla(string soru, string baslik) => MessageBox.Show(TopLevelControl, soru, baslik,
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        protected bool Onayla(string soru, string baslik)
+        {
+            using (var form = new SilmeFormu(baslik, soru))
+                return form.ShowDialog(TopLevelControl) == DialogResult.Yes;
+        }
 
         private static bool Beklenen(Exception hata) =>
             hata is ArgumentException || hata is InvalidOperationException || hata is SqlException;
